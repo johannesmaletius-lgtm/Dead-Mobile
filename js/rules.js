@@ -93,6 +93,7 @@ function downSurv(sv) {
 /* Der Killer nimmt sv auf die Schulter (nach 1 s Aufheben oder sofort aus dem Spind) */
 function pickUp(sv) {
   if (!inPlay(sv) || sv.carried || sv.hung) return;
+  if (sv === S && sv.hidden) { stats.found++; stats.foundSeen = sv.hidden.known; }
   clearInteract(sv); leaveLocker(sv);
   sv.act = null; sv.z = 0; sv.hp = 0; sv.carried = true; sv.wiggle = 0; sv.healProg = 0; sv.burst = 0; sv.moving = sv.running = false;
   K.carry = sv; K.mode = 'carry'; K.carryT = 0; K.target = null; K.aware = 0; K.path = null; K.goal = null;
@@ -103,14 +104,14 @@ function pickUp(sv) {
 /* Getragener kommt frei: 'wiggle' (Leiste voll → Killer 2 s betäubt) oder 'pallet' (Paletten-Stun, Betäubung setzt dropPallet) */
 function dropCarried(why) {
   const sv = K.carry; if (!sv) return;
-  K.carry = null; K.hookGoal = null;
+  K.carry = null; K.hookGoal = null; K.lost++;
   sv.carried = false; sv.hp = 1; sv.healProg = 0; sv.wiggle = 0; sv.burst = CFG.wiggleBurst; sv.flinch = .3;
   placeBeside(sv);
   if (why === 'wiggle') K.act = { kind: 'stun', t: 0, dur: CFG.wiggleStun };
   // Nach der Betäubung jagt er den Entkommenen weiter
   K.mode = 'chase'; K.target = sv; K.aware = 1; K.seenT = T; K.lastSeen = { x: sv.x, y: sv.y }; K.trailT = T; K.chaseT = 0; K.path = null; K.goal = null;
   fx('free', sv, why);
-  if (sv === S) toast(why === 'wiggle' ? 'Losgerissen – lauf!' : 'Er hat dich fallen lassen – lauf!');
+  if (sv === S) toast(why === 'wiggle' ? 'Losgerissen, lauf!' : 'Er hat dich fallen lassen, lauf!');
 }
 function placeBeside(sv) {
   for (const off of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
@@ -129,7 +130,7 @@ function hookSurv(sv, h) {
   fx('hook', sv, h);
   if (sv.hookN >= 3) { killSurv(sv, 'hook'); return; }
   sv.hookProg = sv.hookN === 1 ? 0 : Math.max(.5, sv.hookProg);
-  if (sv === S) toast(sv.hookN === 1 ? 'Am Haken! Deine Freunde können dich retten.' : 'Wieder am Haken – beim nächsten Mal ist es vorbei!');
+  if (sv === S) toast(sv.hookN === 1 ? 'Am Haken! Deine Freunde können dich retten.' : 'Wieder am Haken. Beim nächsten Mal ist es vorbei!');
   teamCheckEnd();
 }
 function unhookSurv(sv, by) {
@@ -139,12 +140,12 @@ function unhookSurv(sv, by) {
   sv.x = h.front.x; sv.y = h.front.y + .05; resolve(sv); sv.dir = Math.atan2(sv.y - h.cy, sv.x - h.cx);
   if (by) { by.unhook = null; if (by === S) stats.rescues++; }
   fx('unhook', sv, h);
-  if (sv === S) toast('Gerettet – lauf!');
+  if (sv === S) toast('Gerettet, lauf!');
 }
 function healDone(sv) {
   sv.hp = Math.min(2, sv.hp + 1); sv.healProg = 0;
   fx('heal', sv);
-  if (sv === S) toast(sv.hp >= 2 ? 'Wieder gesund!' : 'Du stehst wieder – lauf!');
+  if (sv === S) toast(sv.hp >= 2 ? 'Wieder gesund!' : 'Du stehst wieder, lauf!');
 }
 /* Geopfert: wie = 'hook' (am Haken), 'bleed' (am Boden, niemand mehr frei), 'mori' (kein freier Haken) */
 function killSurv(sv, how) {
@@ -195,7 +196,7 @@ function healStep(healer, target, dt, skill = CFG.botSkill) {
 function healFail(sv, target) {
   target.healProg = Math.max(0, target.healProg - .1);
   noise(sv.x, sv.y, 99, true);
-  if (sv === S) { stats.fails++; if (Q) { Q.lock = .7; Q.flash = .6; } }
+  if (sv === S) { missed('heal'); if (Q) { Q.lock = .7; Q.flash = .6; } }
   fx('fail', sv, { x: (sv.x + target.x) / 2, y: (sv.y + target.y) / 2, kind: 'heal' });
 }
 function startUnhook(sv, target) { if (!canUnhook(sv, target)) return false; clearInteract(sv); sv.unhook = target; sv.unhookAt = T; return true; }
@@ -251,7 +252,7 @@ function taskFail(sv, t) {
   t.prog = Math.max(0, t.prog - .1);
   const p = sv.work === t ? workSpot(sv) : t;
   noise(p.cx, p.cy, 99, true);
-  if (sv === S) { stats.fails++; if (Q) { Q.lock = .7; Q.flash = .6; } }
+  if (sv === S) { missed(t.type); if (Q) { Q.lock = .7; Q.flash = .6; } }
   fx('fail', sv, { x: p.cx, y: p.cy, kind: t.type });
 }
 /* Zufällige Skill-Checks der Bots: alle 2,2–4,5 s einer, daneben mit Wahrscheinlichkeit 1 − skill */
@@ -357,7 +358,7 @@ function giveUpChase(sv) {
   for (const v of SV) if (v !== sv && isFree(v)) { const d = hyp(v.x - K.x, v.y - K.y); if (d < od) { od = d; o = v; } }
   if (o) { const p = pointNear(o, 5); investigate(p.x, p.y, 'hunt'); }
   else { K.mode = 'patrol'; K.goal = null; K.path = null; }
-  if (sv === S) toast('Er hat genug von dir – er sucht die anderen!');
+  if (sv === S) toast('Er hat genug von dir und sucht die anderen!');
 }
 /* Zufälliger begehbarer Punkt bis ±R Kacheln um o, möglichst in seinem Raum (ungenaue Suche) */
 function pointNear(o, R) {
@@ -411,7 +412,7 @@ function specUI() {
   specShown = key;
   $('#specBar').hidden = !on;
   if (!on) return;
-  $('#specText').textContent = S.out === 'escaped' ? 'Du bist entkommen – du schaust zu' : 'Geopfert – du schaust zu';
+  $('#specText').textContent = S.out === 'escaped' ? 'Du bist entkommen und schaust zu' : 'Geopfert, du schaust zu';
   $('#specWho').textContent = V !== S ? V.name : '';
   $('#specNext').hidden = others < 2;
 }
@@ -438,7 +439,6 @@ function showTeamEnd() {
   if (won) { save.wins++; persist(); }
   const esc = SV.filter(v => v.out === 'escaped').length;
   showEnd(won, Math.min(stats.heals, 3) * 3 + Math.min(stats.rescues, 2) * 5 + esc * 3);
-  $('#sgrid').insertAdjacentHTML('beforeend', `<div>Heals<b>${stats.heals}</b></div><div>Rescues<b>${stats.rescues}</b></div>`);
   $('#teamRes').innerHTML = SV.map((sv, i) => {
     const res = sv.out || 'alive', url = portraitURL(sv.skin, 104);
     const pic = url ? `<img src="${url}" alt="">` : `<span style="background:${SLOT_COL[i % 3]}">${initial(sv)}</span>`;

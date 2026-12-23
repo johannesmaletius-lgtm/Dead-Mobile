@@ -38,6 +38,7 @@ Breite 58–70 Zeichen, Höhe 40–50 Zeilen. **Alle Zeilen exakt gleich lang.**
 | `F` | Sicherungskasten (Aufgabe) | berührt Boden |
 | `V` | Ventil (Aufgabe) | berührt Boden |
 | `R`,`C` | Funkgerät im Streifenwagen (Aufgabe) | optional, genau dieser Block draußen: obere Zeile `CRCC`, untere Zeile `CCCC` |
+| `S` | Schaltschrank (Aufgabe, Prototyp) | optional, höchstens 1, berührt Boden. Braucht im JSON `"plan": { "x": 8, "y": 21 }`: eine Wandkachel `#` mit Boden direkt darunter, in einem anderen Raum. |
 | `Y` | Duo-Aufgabe | **genau 2× `Y`**, 3–6 Kacheln auseinander, im selben Raum, jedes berührt Boden. Braucht zwei Spieler gleichzeitig, zählt doppelt. |
 | `E` | Tor (Ausgang) | **genau 2 Tore**, je 2 nebeneinander (`EE`), nur in der **obersten oder untersten Zeile** (ersetzen dort zwei `T`). Direkt innen davor Boden. Am besten ein Tor oben, eins unten, weit auseinander. |
 | `1`–`9`, `a`–`f` | Raum-Markierung | genau **eine** pro abgeschlossenem Bereich (Raum oder Außenzone), auf eine Bodenkachel. Max. 15. Wände, Türen und Fenster trennen Räume. |

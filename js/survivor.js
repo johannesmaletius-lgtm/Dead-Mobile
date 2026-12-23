@@ -125,7 +125,7 @@ function dropPallet(p, sv = S) {
   const al = (sv.x - p.cx) * p.ax.x + (sv.y - p.cy) * p.ax.y;
   const kl = (K.x - p.cx) * p.ax.x + (K.y - p.cy) * p.ax.y;
   const s = Math.abs(al) > .15 ? Math.sign(al) : (kl ? -Math.sign(kl) : 1);
-  p.state = 1; stats.pallets++;
+  p.state = 1; if (sv === S) stats.pallets++;
   if (Math.abs(al) < .85) { sv.x += p.ax.x * (s * .85 - al); sv.y += p.ax.y * (s * .85 - al); }
   // Team: Steht ein anderer Überlebender gerade in der Lücke, schiebt ihn die Palette auf seine Seite (sonst klemmt er fest)
   if (MODE === 'team') for (const v of SV) {
@@ -138,10 +138,10 @@ function dropPallet(p, sv = S) {
   if (!kBusy && Math.abs(kl) < .5 + K.r && klat < .5 + K.r * .5) {
     const side = Math.abs(kl) > .05 ? Math.sign(kl) : -s;
     K.x += p.ax.x * (side * (.5 + K.r + .03) - kl); K.y += p.ax.y * (side * (.5 + K.r + .03) - kl);
-    K.act = { kind: 'stun', t: 0, dur: CFG.stun }; stats.stuns++; K.blood = 0; K.chaseT = 0; K.path = null; SFX.stun(); shake(sv === S ? .5 : .3);
+    K.act = { kind: 'stun', t: 0, dur: CFG.stun }; if (sv === S || ROLE === 'killer') stats.stuns++; K.blood = 0; K.chaseT = 0; K.path = null; SFX.stun(); shake(sv === S ? .5 : .3);
     if (ROLE === 'killer') kStunned();
     if (MODE === 'team' && K.carry) dropCarried('pallet'); // Paletten-Stun beim Tragen: er lässt fallen
-    if (TUT) toast('Volltreffer – er ist betäubt!');
+    if (TUT) toast('Volltreffer, er ist betäubt!');
   }
   sv.act = { kind: 'drop', t: 0, dur: .28 };
   if (TUT) TUT.flag.drop = true;
@@ -150,7 +150,7 @@ function dropPallet(p, sv = S) {
 }
 function vaultOver(o, isWin, sv = S) {
   const al = (sv.x - o.cx) * o.ax.x + (sv.y - o.cy) * o.ax.y, s = Math.sign(al) || 1;
-  const fast = sv.running; stats.vaults++;
+  const fast = sv.running; if (sv === S) stats.vaults++;
   const dur = isWin ? (fast ? CFG.sVaultFast : CFG.sVaultSlow) : CFG.sVaultPal;
   sv.act = { kind: 'vault', t: 0, dur, fx: sv.x, fy: sv.y, tx: o.cx - o.ax.x * s * .88, ty: o.cy - o.ax.y * s * .88, h: isWin ? .5 : .32 };
   sv.dir = Math.atan2(-o.ax.y * s, -o.ax.x * s);

@@ -11,7 +11,7 @@
    Spiel-Haken für die Synchronisierung: Net.onGameStart(fn(info)), Net.onGameEnd(fn(grund)) – geben eine Abmeldefunktion zurück.
    Reservierte Typen (nicht selbst senden): hello welcome reject peers ping bye ~ join leave close */
 const Net = (() => {
-  const PROTO = 2, MAXP = 4, PREFIX = 'deadmobile-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const PROTO = 3, MAXP = 4, PREFIX = 'deadmobile-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const LIBS = ['https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
   const URLP = new URLSearchParams(location.search);
   const LOCAL = URLP.get('net') === 'local';
@@ -23,10 +23,10 @@ const Net = (() => {
     notfound: 'Raum nicht gefunden',
     full: 'Raum ist voll (max. 4)',
     running: 'In diesem Raum läuft gerade ein Spiel.',
-    version: 'Andere Spielversion – bitte beide neu laden.',
-    timeout: 'Zeitüberschreitung – der Raum antwortet nicht.',
+    version: 'Andere Spielversion. Bitte beide neu laden.',
+    timeout: 'Zeitüberschreitung, der Raum antwortet nicht.',
     code: 'Der Code hat 4 Buchstaben (ohne I und O).',
-    taken: 'Kein freier Raumcode – bitte nochmal versuchen.',
+    taken: 'Kein freier Raumcode. Bitte nochmal versuchen.',
     lost: 'Verbindung verloren',
     hostleft: 'Host hat den Raum verlassen',
     aborted: 'Abgebrochen',

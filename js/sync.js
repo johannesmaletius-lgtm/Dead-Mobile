@@ -118,7 +118,7 @@ const Sync = (() => {
     wrap('vaultOver', o => function (w, isWin, sv = S) { const fast = sv.running; o(w, isWin, sv); if (live()) send({ t: 'fx', k: 'vault', fast, src: srcOf(sv) }); });
     wrap('hide', o => function (L, sv = S) { o(L, sv); if (live()) send({ t: 'fx', k: 'locker', i: lockers.indexOf(L), src: srcOf(sv) }); });
     wrap('unhide', o => function (sv = S) { const L = sv.hidden; o(sv); if (live()) send({ t: 'fx', k: 'locker', i: lockers.indexOf(L), src: srcOf(sv) }); });
-    wrap('giveUpChase', o => function (sv) { o(sv); if (live() && sv.kind === 'remote') send({ t: 'fx', k: 'toast', msg: 'Er hat genug von dir – er sucht die anderen!' }, sv.id); });
+    wrap('giveUpChase', o => function (sv) { o(sv); if (live() && sv.kind === 'remote') send({ t: 'fx', k: 'toast', msg: 'Er hat genug von dir und sucht die anderen!' }, sv.id); });
     // Spielende an alle; „Ergebnis" beim Zuschauen nur, wenn kein Mitspieler mehr im Spiel ist
     wrap('showTeamEnd', o => function () { if (state === 'end') return; const on = live(); o(); if (on) send({ t: 'end', out: SV.map(v => v.out || '') }); netPause(false); });
     wrap('teamGiveUp', o => function () {
@@ -171,7 +171,7 @@ const Sync = (() => {
     if (!live() || !p) return;
     if (K.rnet && p.id === K.rnet.id) {   // der Killer-Spieler ist weg: die KI übernimmt
       K.human = null; K.rnet = null; K.rctl = null; K.act = null; K.z = 0; K.mode = K.carry ? 'carry' : 'patrol'; K.target = null; K.goal = null; K.path = null; K.aware = 0;
-      const msg = 'Der Killer-Spieler ist weg – die KI übernimmt'; toast(msg); send({ t: 'fx', k: 'toast', msg });
+      const msg = 'Der Killer-Spieler ist weg, die KI übernimmt'; toast(msg); send({ t: 'fx', k: 'toast', msg });
       return;
     }
     const sv = byId(p.id); if (!sv || sv.kind !== 'remote') return;
@@ -306,9 +306,9 @@ const Sync = (() => {
       return true;
     });
     // Skill-Check daneben: Effekt lokal, Strafe und Lärm beim Host
-    const miss = () => { stats.fails++; if (Q) { Q.lock = .7; Q.flash = .6; } };
-    wrap('healFail', o => function (sv, target) { if (sv !== S) return; tell('hfail', { to: target.id }); miss(); base('fx')('fail', S, { x: (S.x + target.x) / 2, y: (S.y + target.y) / 2, kind: 'heal' }); });
-    wrap('taskFail', o => function (sv, t) { if (sv !== S) return; tell('tfail', { i: tasks.indexOf(t) }); miss(); const p = S.work === t ? workSpot(S) : t; base('fx')('fail', S, { x: p.cx, y: p.cy, kind: t.type }); });
+    const miss = type => { missed(type); if (Q) { Q.lock = .7; Q.flash = .6; } };
+    wrap('healFail', o => function (sv, target) { if (sv !== S) return; tell('hfail', { to: target.id }); miss('heal'); base('fx')('fail', S, { x: (S.x + target.x) / 2, y: (S.y + target.y) / 2, kind: 'heal' }); });
+    wrap('taskFail', o => function (sv, t) { if (sv !== S) return; tell('tfail', { i: tasks.indexOf(t) }); miss(t.type); const p = S.work === t ? workSpot(S) : t; base('fx')('fail', S, { x: p.cx, y: p.cy, kind: t.type }); });
     wrap('fail', o => function (t, pen) { tell('qfail', { i: tasks.indexOf(t) }); o(t, pen); });
     wrap('checkPress', o => function (q) {
       const g0 = q.great; o(q);
@@ -348,7 +348,7 @@ const Sync = (() => {
       unhookSurv: base('unhookSurv'), healDone: base('healDone'), killSurv: base('killSurv'), escapeSurv: base('escapeSurv') };
     switch (m.k) {
       case 'hit': if (sv.out) break; sv.hp = 2; o.hitSurvivor(sv); break;
-      case 'down': if (sv.out) break; if (sv.hp <= 0) sv.hp = 1; sv.carried = false; sv.hung = null; o.downSurv(sv); break;
+      case 'down': if (sv.out) break; K.hits++; if (sv === S) stats.hits++; if (sv.hp <= 0) sv.hp = 1; sv.carried = false; sv.hung = null; o.downSurv(sv); break;
       case 'pick': if (sv.out) break; sv.carried = false; sv.hung = null; if (sv === S && S.act) S.act = null; o.pickUp(sv); break;
       case 'drop': if (sv.out) break; K.carry = sv; sv.carried = true; o.dropCarried(m.why); break;
       case 'hook': { const h = hooks[m.h]; if (!h || sv.out) break; K.carry = sv; sv.hookN = Math.max(0, (m.c | 0) - 1); o.hookSurv(sv, h); break; }
@@ -382,8 +382,10 @@ const Sync = (() => {
     X.got++; lastSnap = m;
     clockSet(clock, m.T);
     const k = m.k, a = K.act, own = ROLE === 'killer';   // own: mein Killer – Position und Aktionen bestimme ich selbst
-    if (k[3] === 'chase' && K.mode !== 'chase') { SFX.sting(); chaseFlash = 1; K.chases++; }
-    K.mode = k[3]; K.carry = SV[k[9]] || null; K.target = SV[k[10]] || null; K.aware = k[11]; K.blood = k[12] | 0;
+    const tg = SV[k[10]] || null;
+    if (k[3] === 'chase' && (K.mode !== 'chase' || K.target !== tg)) { if (K.mode !== 'chase') K.chases++; chaseCue(tg); if (tg === S) { stats.chases++; stats.lastWhy = ''; } }
+    else if (K.mode === 'chase' && k[3] === 'search' && K.target === S && isFree(S)) stats.chasesWon++;
+    K.mode = k[3]; K.carry = SV[k[9]] || null; K.target = tg; K.aware = k[11]; K.blood = k[12] | 0;
     if (!own) {
       push(K.nb, m.T, k[0], k[1], k[2]);
       K.moving = !!k[8]; K.nz = k[7];

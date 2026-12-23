@@ -10,7 +10,7 @@ function wallTile(x, y) {
   if (!WALLISH(up)) { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(x, y - WH, 1, .04); }
   if (!WALLISH(ch(x - 1, y))) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x, y - WH, .035, 1); }
   if (!WALLISH(ch(x + 1, y))) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + .965, y - WH, .035, 1); }
-  if (!WALLISH(ch(x, y + 1))) wallFront(x, y, floorRoom(x, y + 1));
+  if (!WALLISH(ch(x, y + 1))) { wallFront(x, y, floorRoom(x, y + 1)); if (MAPDEF.plan && MAPDEF.plan.x === x && MAPDEF.plan.y === y) planTile(x, y); }
 }
 /* Tafel an dieser Wandkachel? (Kartenangabe boards) */
 function boardAt(x, y, r) { const bs = MAPDEF.boards; if (bs) for (const b of bs) if (b.y === y && b.r === r && x >= b.x0 && x <= b.x1) return b; return null; }
@@ -288,6 +288,7 @@ function drawTile(x, y) {
     case 'G': genTile(x, y); break;
     case 'F': fuseTile(x, y); break;
     case 'V': valveTile(x, y); break;
+    case 'S': panelTile(x, y); break;
     case 'Y': duoTile(x, y); break;
     case 'P': palletTile(x, y); break;
     case 'C': case 'R': if (x === car.x0 && y === car.y1) carDraw(); break;

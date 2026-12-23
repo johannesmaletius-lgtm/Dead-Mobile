@@ -15,7 +15,9 @@ const qteSeen = new Set();
 function toast(msg) { toastMsg = msg; toastT = T; }
 let hbNext = 0, hbPulse = 0, terror = 0, everMoved = false, isTouch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 const stats = { t0: 0, end: 0, fails: 0 };
-const resetStats = () => Object.assign(stats, { t0: T, end: 0, fails: 0, chase: 0, pallets: 0, vaults: 0, stuns: 0, checks: 0, chasesWon: 0, heals: 0, rescues: 0 });
+const resetStats = () => Object.assign(stats, { t0: T, end: 0, fails: 0, chase: 0, pallets: 0, vaults: 0, stuns: 0, checks: 0, chasesWon: 0, heals: 0, rescues: 0,
+  // Ereignisse für den Rundenbericht (js/report.js), immer nur die des eigenen Spielers
+  missBy: {}, why: {}, chases: 0, lastWhy: '', hits: 0, found: 0, foundSeen: false, runT: 0, moveT: 0 });
 const cam = { x: 22, y: 19, z: 1, sh: 0 };
 let actNow = null;
 let save = { best: 0, wins: 0 };
@@ -32,7 +34,7 @@ function newKiller(x, y) { return { x, y, r: CFG.kR, dir: Math.PI / 2, mode: 'pa
   carry: null, hookGoal: null, carryT: 0, campUntil: -99, campRoom: 0, hunt: { sv: null, t: 0, last: -99 }, ignore: null,
   // Gespielter Killer (js/kplayer.js): human 'local' | 'remote' | null (KI). Die übrigen Felder braucht viewer() (Sicht des Killers).
   human: null, name: 'Killer', hp: 2, hidden: null, out: null, hung: null, carried: false, work: null, heal: null, ghost: false,
-  heard: [], instT: -99, instCd: 0, aim: Math.PI / 2, acts: null, hits: 0, downs: 0, hooksN: 0, breaks: 0, kicks: 0, found: 0, chases: 0 }; }
+  heard: [], instT: -99, instCd: 0, aim: Math.PI / 2, acts: null, hits: 0, downs: 0, hooksN: 0, breaks: 0, kicks: 0, found: 0, chases: 0, whiffs: 0, lost: 0 }; }
 
 function resetWorld() {
   tasks.forEach(t => { t.prog = 0; t.done = false; });
@@ -43,6 +45,7 @@ function resetWorld() {
   gates.forEach(g => g.open = 0);
   endgame = false; gatesPowered = false; marks = []; parts = []; noises = []; seq = null; Q = null;
   splats = []; flash = 0; eyeT = -9; chaseFlash = 0; timeScale = 1;
+  slowT = 0; terror = 0; hbPulse = 0; actNow = null; panelReset(); dangerReset();
 }
 function uiPlay(tut) {
   $('#title').hidden = true; $('#end').hidden = true; $('#pause').hidden = true;
@@ -81,6 +84,7 @@ function startTeam(mapId = 'schule-team', roster, spawnIdx, opt) {
   TUT = null; endWon = false; toastMsg = null;
   opt = opt || {}; ROLE = opt.killer === 'local' ? 'killer' : 'surv';
   resetWorld(); teamReset(); teamRoster = roster || null; teamOpt = opt;
+  if (spawnIdx != null) roundSeed = spawnIdx | 0;   // online für alle gleich (Schaltplan, js/panel.js)
   roster = (roster || [{ kind: 'local', skin: save.skin }]).slice(0, 3);
   while (roster.length < 3) roster.push({ kind: 'bot' });
   const skins = assignSkins(roster), sp = spawnIdx != null ? SPAWNS[spawnIdx % SPAWNS.length] : pick(SPAWNS);

@@ -10,6 +10,7 @@ function newQTE(t) {
   if (t.type === 'radio') { q.round = t.prog >= .5 ? 1 : 0; radioSeq(q); }
   if (t.type === 'valve') { q.p = .45; q.hold = false; q.bc = .5; }
   if (t.type === 'duo') { q.next = rand(1.2, 2.6); q.check = null; q.warn = 0; }
+  if (t.type === 'panel') panelQTE(q);
   return q;
 }
 /* QTE nur mit Skill-Checks (Heilen: o = Verletzter, Duo: o = Aufgabe) – der Fortschritt läuft woanders (js/rules.js) */
@@ -59,7 +60,8 @@ function updateQTE(dt) {
       else if (Math.abs(q.p - q.bc) < .13) t.prog = Math.min(1, t.prog + dt / CFG.valveTime);
     }
     if (Math.random() < dt * 8) parts.push({ x: t.cx + rand(-.2, .2), y: t.cy, z: .6, vx: rand(-.3, .3), vy: rand(-.2, .1), vz: rand(.6, 1.2), g: -.5, life: .8, max: .8, col: '200,205,210', sz: .09, fade: 1 });
-  } else if (q.type === 'heal' || q.type === 'duo') checkTick(q, dt, q.type === 'heal' || duoBoth(t));
+  } else if (q.type === 'panel') panelTick(q, dt);
+  else if (q.type === 'heal' || q.type === 'duo') checkTick(q, dt, q.type === 'heal' || duoBoth(t));
   if (t && t.prog >= 1) complete(t);
 }
 function qteDown() {
@@ -75,9 +77,10 @@ function qteDown() {
     if (Math.abs(q.pos - q.zc) <= q.zw / 2) { q.hits++; stats.checks++; SFX.good(); q.ok = .35; if (q.hits >= 3) q.task.prog = 1; else fuseZone(q); }
     else { q.hits = Math.max(0, q.hits - 1); fail(q.task, 0); fuseZone(q); }
   } else if (q.type === 'valve') q.hold = true;
+  else if (q.type === 'panel') panelDown(q);
   else if (q.type === 'heal' || q.type === 'duo') checkPress(q);
 }
-function qteUp() { if (Q && Q.type === 'valve') Q.hold = false; }
+function qteUp() { if (Q && Q.type === 'valve') Q.hold = false; else if (Q && Q.type === 'panel') panelUp(Q); }
 function qteArrow(d) {
   const q = Q; if (!q || q.type !== 'radio' || q.phase !== 'input' || q.lock > 0) return;
   q.press = { d, t: .2 };
@@ -89,11 +92,11 @@ function qteArrow(d) {
 function fail(t, pen) {
   t.prog = Math.max(0, t.prog - pen);
   if (Q) { Q.lock = .7; Q.flash = .6; }
-  ({ gen: SFX.bang, fuse: SFX.spark, radio: SFX.staticB, valve: SFX.steam, duo: SFX.spark })[t.type]();
+  ({ gen: SFX.bang, fuse: SFX.spark, radio: SFX.staticB, valve: SFX.steam, duo: SFX.spark, panel: SFX.spark })[t.type]();
   const col = t.type === 'valve' ? '215,220,225' : t.type === 'radio' ? '160,190,255' : '255,200,90';
   for (let i = 0; i < 26; i++) parts.push({ x: t.cx, y: t.cy, z: .5, vx: rand(-3, 3), vy: rand(-2, 2), vz: rand(1, 4), g: t.type === 'valve' ? -.5 : 9, life: rand(.3, .8), max: .8, col, sz: t.type === 'valve' ? .12 : .05, fade: t.type === 'valve' ? 1 : 0 });
   shake(.4); S.flinch = .45; flash = .35; flashCol = '255,120,40'; buzz(60);
-  eyeT = T; stats.fails++;
+  eyeT = T; missed(t.type);
   noise(t.cx, t.cy, 99, true);
 }
 function complete(t, sv = S) {

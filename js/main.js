@@ -17,6 +17,7 @@ cv.addEventListener('pointerdown', e => {
     if (hitBtn(powBtn(), x, y, 12)) { ptr.set(e.pointerId, 'kbtn'); kInstinct(); return; }
     if (hitAct(x, y)) { ptr.set(e.pointerId, 'kbtn'); kDo('main'); return; }
   }
+  if (panelTap(x, y)) { ptr.set(e.pointerId, 'arrow'); return; }
   if (Q && Q.type === 'radio') { const d = hitArrow(x, y); if (d >= 0) { qteArrow(d); ptr.set(e.pointerId, 'arrow'); return; } }
   if (hitAct(x, y) && !(Q && Q.type === 'radio')) { ptr.set(e.pointerId, 'act'); actionDown(); return; }
   if (x < VW * .5 && joy.id === null) { joy.id = e.pointerId; joy.bx = joy.x = x; joy.by = joy.y = y; ptr.set(e.pointerId, 'joy'); try { cv.setPointerCapture(e.pointerId); } catch (er) {} return; }
@@ -37,9 +38,10 @@ const KMAP = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l
 const ADIR = { u: 0, r: 1, d: 2, l: 3 };
 window.addEventListener('keydown', e => {
   if (Lobby.key(e)) return;   // Team-Menü/Lobby offen: Escape = zurück, Eingabefelder bekommen alle Tasten
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (netPaused) resumeGame(); else if (state === 'play') { if (Q && e.code === 'Escape') stopWork(); else pauseGame(); } else if (state === 'paused') resumeGame(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (netPaused) resumeGame(); else if (state === 'play') { if (Q && e.code === 'Escape') stopWork(); else pauseGame(); } else if (state === 'paused') resumeGame(); else if (state === 'end' && e.code === 'Escape' && !Lobby.net) Lobby.leaveGame(); return; }
   if ((e.code === 'Space' || e.code === 'Enter') && (state === 'title' || state === 'end') && document.activeElement === document.body) { e.preventDefault(); if (state === 'end' && MODE === 'team') againPressed(); else playPressed(); return; }
   if (state !== 'play' || netPaused) return;
+  if (panelKey(e)) return;
   const k = KMAP[e.code];
   if (k) {
     e.preventDefault();
@@ -61,7 +63,12 @@ window.addEventListener('keyup', e => {
 
 /* ================= Bildschirme ================= */
 const online = () => Sync.active && MODE === 'team';
-function dropInput() { for (const k in keys) keys[k] = 0; joy.id = null; actHeld = false; qteUp(); }
+function dropInput() {
+  if (Q && Q.type === 'panel') { Q.hold = false; Q.c = 0; }   // Pause beim Laden: kein Fehlversuch
+  for (const k in keys) keys[k] = 0; joy.id = null; actHeld = false; qteUp();
+}
+/* Zurück zum Titel: nichts bleibt gedrückt, kein Finger bleibt zugeordnet */
+function clearInput() { Q = null; dropInput(); ptr.clear(); actNow = null; }
 /* Online hält niemand das Spiel an: die Pause ist dort nur eine Überlagerung (netPaused), die eigene Figur bleibt stehen. */
 function netPause(on) {
   if (on === netPaused) return;
@@ -69,7 +76,7 @@ function netPause(on) {
   if (state === 'play') $('#pauseBtn').hidden = on;
   if (on) { dropInput(); if (Q) stopWork(); }
 }
-function pauseGame() { if (state !== 'play') return; if (online()) { netPause(true); return; } prevState = state; state = 'paused'; $('#pause').hidden = false; $('#pauseBtn').hidden = true; dropInput(); }
+function pauseGame() { if (state !== 'play') return; if (online()) { netPause(true); return; } prevState = state; state = 'paused'; $('#pause').hidden = false; $('#pauseBtn').hidden = true; dropInput(); $('#resume').focus({ preventScroll: true }); }
 function resumeGame() { if (netPaused) { netPause(false); A.init(); return; } if (state !== 'paused') return; state = prevState; $('#pause').hidden = true; $('#pauseBtn').hidden = !!TUT; A.init(); }
 const SND_ON = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const SND_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
@@ -79,7 +86,7 @@ $('#sndT').addEventListener('click', toggleSnd); $('#sndP').addEventListener('cl
 function playPressed() { if (save.tut) startGame(); else startTutorial(); }
 // Team-Modus: „Nochmal" und „Neu starten" bleiben im Team (offline: gleiche Karte mit Bots, online: zurück in den Raum)
 function againPressed() { if (MODE === 'team') Lobby.again(); else startGame(); }
-function restartPressed() { if (MODE === 'team') Lobby.restart(); else startGame(); }
+function restartPressed() { if (MODE === 'team') Lobby.restart(); else if (TUT) startTutorial(); else startGame(); }
 $('#play').addEventListener('click', playPressed);
 $('#tutBtn').addEventListener('click', startTutorial);
 $('#teamBtn').addEventListener('click', () => { A.init(); Lobby.open(); });

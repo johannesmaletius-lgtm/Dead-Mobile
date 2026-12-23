@@ -68,17 +68,14 @@ const Lobby = (() => {
   }
   // Spielwelt zurück auf die Titel-Demo (Schule, der Killer streift umher)
   function titleScene() {
-    useMap('schule'); MODE = 'solo'; TUT = null; demoInit(); state = 'title';
-    for (const k in keys) keys[k] = 0; joy.id = null;
-    $('#end').hidden = true; $('#pause').hidden = true; $('#pauseBtn').hidden = true; $('#tutCard').hidden = true; netPaused = false;
+    useMap('schule'); MODE = 'solo'; TUT = null; teamReset(); demoInit(); state = 'title';
+    clearInput(); endWon = false; toastMsg = null; cam.z = 1.05; cam.sh = 0;
+    $('#end').hidden = true; $('#pause').hidden = true; $('#pauseBtn').hidden = true; $('#tutCard').hidden = true; $('#specBar').hidden = true; netPaused = false;
   }
-  // Pause- und Endbildschirm: im Team-Spiel „Zum Menü" bzw. „Raum verlassen", online kein Neustart
+  // Pause- und Endbildschirm: überall „Zum Menü", online „Raum verlassen" und kein Neustart
   function gameButtons(on) {
     $('#restart').hidden = on && net;
-    const lp = $('#leaveP'), el2 = $('#endLeave');
-    lp.hidden = el2.hidden = !on;
-    lp.setAttribute('aria-label', net ? 'Raum verlassen' : 'Zum Menü');
-    el2.lastChild.textContent = net ? 'Raum verlassen' : 'Menü';
+    for (const b of [$('#leaveP').lastChild, $('#endLeave')]) b.textContent = on && net ? 'Raum verlassen' : 'Zum Menü';
   }
 
   /* ---------- Team-Bildschirm ---------- */
@@ -232,7 +229,7 @@ const Lobby = (() => {
   }
   // Alle (Host und Clients): Spiel mit den Daten des Hosts starten
   function begin(m) {
-    if (!MAPS[m.map] || !Array.isArray(m.roster)) { Net.leave(); toTitle(); notice('Unbekannte Karte – bitte das Spiel neu laden.'); return; }
+    if (!MAPS[m.map] || !Array.isArray(m.roster)) { Net.leave(); toTitle(); notice('Unbekannte Karte. Bitte das Spiel neu laden.'); return; }
     const roster = m.roster.slice(0, 3).map(p => ({ id: p.id, name: cleanName(p.name), skin: p.skin, kind: p.human ? (p.id === Net.myId ? 'local' : 'remote') : 'bot' }));
     // Killer: ich ('local'), ein Mitspieler ('remote') oder die KI
     const opt = m.killer >= 0 ? { killer: m.killer === Net.myId ? 'local' : 'remote', killerId: m.killer, killerName: cleanName(m.kname) || 'Killer' } : {};
@@ -285,6 +282,7 @@ const Lobby = (() => {
   $('#rStart').addEventListener('click', hostStart);
   $('#leaveP').addEventListener('click', leaveGame);
   $('#endLeave').addEventListener('click', leaveGame);
+  $('#tutLeave').addEventListener('click', leaveGame);
   $('#notice').addEventListener('click', hideNotice);
   // Code antippen = kopieren (im Web als Einladungslink ?join=CODE, lokal nur den Code)
   $('#rCode').addEventListener('click', () => {

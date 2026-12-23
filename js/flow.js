@@ -3,7 +3,7 @@
 /* ================= Treffer / Erwischt / Haken ================= */
 function hitSurvivor(sv = S) {
   if (state !== 'play') return;
-  K.hits++; if (sv === S || ROLE === 'killer') buzz(sv === S ? 90 : 40);
+  K.hits++; if (sv === S) stats.hits++; if (sv === S || ROLE === 'killer') buzz(sv === S ? 90 : 40);
   if (sv.hp <= 1 && !TUT) { if (MODE === 'team') downSurv(sv); else caught(sv); return; }
   const wasHurt = sv.hp <= 1;
   if (MODE === 'team') { clearInteract(sv); K.hunt.t = 0; }
@@ -69,10 +69,8 @@ function showEnd(won, extra = 0) {
     + Math.min(stats.stuns, 3) * 5 + 10 * Math.max(0, 1 - stats.chase / dur * 2) + extra));
   const g = score >= 90 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : score >= 40 ? 'C' : 'D';
   $('#grade').textContent = g; $('#grade').className = score >= 60 ? '' : 'lo'; $('#score').textContent = score + ' / 100';
-  const rows = [['Chase Time', fmt(stats.chase)], ['Escapes', save.wins], ['Pallets Thrown', stats.pallets], ['Windows Vaulted', stats.vaults],
-    ['Killer Stuns', stats.stuns], ['Chases Won', stats.chasesWon], ['Skill Checks', stats.checks + '/' + tries]];
-  $('#sgrid').innerHTML = rows.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
-  const ic = { gen: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>', fuse: '<path d="M7 3h10v18H7zM10 16l4-8" stroke="currentColor"/>', radio: '<path d="M8 8h9v14H8zM14 8V2h1.5v6z"/>', duo: '<path d="M2 7h7v13H2zM15 7h7v13h-7zM9 13h6v2H9z"/>', valve: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/><path d="M11 3h2v18h-2zM3 11h18v2H3z"/>' };
+  showReport(won, tries);
+  const ic = { gen: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>', fuse: '<path d="M7 3h10v18H7zM10 16l4-8" stroke="currentColor"/>', radio: '<path d="M8 8h9v14H8zM14 8V2h1.5v6z"/>', panel: '<path d="M4 2h16v20H4zm3 4v5h2V6zm4 0v5h2V6zm4 0v5h2V6zM7 14v4h10v-4z"/>', duo: '<path d="M2 7h7v13H2zM15 7h7v13h-7zM9 13h6v2H9z"/>', valve: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/><path d="M11 3h2v18h-2zM3 11h18v2H3z"/>' };
   $('#endStats').innerHTML = tasks.map(t => `<svg viewBox="0 0 24 24" class="${t.done ? 'ic-on' : 'ic-off'}">${ic[t.type]}</svg>`).join('') + `<span class="time">${fmt(stats.end - stats.t0)}</span>`;
   const eb = $('#endBest');
   if (save.best) { eb.hidden = false; eb.innerHTML = gateSvg + fmt(save.best); } else eb.hidden = true;
@@ -96,6 +94,7 @@ function step(dt) {
     if (state === 'play') updateKiller(dt);
     if (state === 'play' && MODE === 'team') teamStep(dt);
     if (state === 'play' && TUT) tutUpdate(dt);
+    if (state === 'play') { panelStep(); if (S.moving) { stats.moveT += dt; if (S.running) stats.runT += dt; } }
     actNow = state === 'play' && ROLE !== 'killer' ? computeAction() : null;
   } else if (state === 'caught') updateSeq(dt);
   else if (state === 'won') {
@@ -126,6 +125,7 @@ function step(dt) {
   cam.sh = Math.max(0, cam.sh - dt * 2.2);
   updateCamera(dt);
   updateHeart(dt);
+  updateDanger(dt);
 }
 function updateCamera(dt) {
   let tx, ty, tz = 1;

@@ -9,6 +9,8 @@ Läuft komplett im Browser, ohne Installation und ohne Build: einfach `index.htm
 - **Solo** (Knopf ▶): ein Polizist in der Schule. Der zweite Treffer bedeutet den Haken.
 - **Tutorial:** spielbare Einführung in Bewegung, Aufgaben, Paletten, Fenster und Spinde.
 - **Team:** drei Überlebende gegen den Killer, auf den Karten *Ferienlager*, *Krankenhaus* und *Schule (klein)*.
+  - *Schule (klein)* hat zum Ausprobieren eine neue Aufgabe in zwei Stufen: den **Schaltschrank** im Lager. Vier Schalter in der
+    richtigen Reihenfolge (der Schaltplan hängt in der Mensa), danach zweimal laden: halten und im weißen Feld loslassen.
   - **Mit Bots spielen** (offline): zwei KI-Mitspieler füllen das Team auf.
   - **Raum erstellen / Beitreten** (online): bis zu vier Spieler – drei Überlebende (freie Plätze übernehmen Bots) und,
     wenn der Host es einstellt, einer als Killer. Der Host bekommt einen Code aus 4 Buchstaben; die anderen tippen ihn
@@ -16,6 +18,14 @@ Läuft komplett im Browser, ohne Installation und ohne Build: einfach `index.htm
 - **Killer:** du jagst selbst – offline gegen drei Bots (Knopf *Killer* auf dem Titel) oder online gegen deine Freunde.
 
 Die Stärke der Killer-KI (Solo und Team) lässt sich auf dem Titel einstellen: *Leicht*, *Normal*, *Schwer*.
+
+Aus Pause, Endbild und Tutorial geht es ohne Neuladen zurück ins Menü.
+
+### Warnzeichen
+
+Oben rechts zeigt ein Auge, wie aufmerksam der Killer ist: **Er ist nah**, **Er sucht**, **Er jagt dich**. Form, Wort, Bildrand und Ton
+unterscheiden sich, also geht es auch stumm. Wo er ist, verrät das Zeichen nicht. Ist im System „Bewegung reduzieren“ an, pulsiert nichts.
+Nach der Runde gibt es einen kurzen Bericht mit einem Tipp aus dem, was wirklich passiert ist.
 
 ### Als Killer spielen
 
@@ -52,7 +62,8 @@ Die Stärke der Killer-KI (Solo und Team) lässt sich auf dem Titel einstellen: 
 - `js/*.js` – Spielcode, nach Themen aufgeteilt (Karte, Killer-KI, Team-Regeln, Bots, Netz, Zeichnen …)
 - `js/maps/*.js` – Karten
 - `tools/` – Tests und Werkzeuge (Playwright): `regress.js` (Solo/Tutorial), `teamtest.js` (Team-Regeln), `killertest.js`
-  (gespielter Killer, Autopilot), `nettest.js` (Lobby und Synchronisierung), `botsim.js` (Bots gegen den Killer),
+  (gespielter Killer, Autopilot), `modetest.js` (Moduswechsel im echten Spiel), `signaltest.js` (Warnzeichen, Bericht,
+  Schaltschrank), `nettest.js` (Lobby und Synchronisierung), `botsim.js` (Bots gegen den Killer),
   `mapcheck.js` (Karten prüfen/importieren)
 - `docs/` – Plan für den Team-Modus und Kartenformat
 

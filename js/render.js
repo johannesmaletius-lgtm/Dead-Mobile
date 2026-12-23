@@ -38,7 +38,13 @@ function drawGrain() {
 /* Optionaler, vorgerenderter Materialatlas (braucht keinen Webserver). Der
    alte Boden bleibt vollständig erhalten; fehlt das Bild, bleibt alles spielbar. */
 const floorMaterialAtlas = new Image();
-floorMaterialAtlas.onload = () => { if (W > 0 && H > 0 && MAPDEF) buildFloor(); };
+floorMaterialAtlas.onload = () => {
+  if (!(W > 0 && H > 0 && MAPDEF)) return;
+  // Das Bild kommt irgendwann nach dem Start: Die Deko (decorStains) nutzt Math.random. Hier mit eigenem Zufall neu
+  // zeichnen, sonst verschiebt der Ladezeitpunkt den Spielzufall.
+  const R = Math.random; Math.random = mulberry(4711);
+  try { buildFloor(); } finally { Math.random = R; }
+};
 floorMaterialAtlas.src = 'assets/visuals/floor-atlas.webp';
 function materialTexture(f, x, y, ft) {
   const a = floorMaterialAtlas;

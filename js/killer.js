@@ -107,12 +107,13 @@ function startSearch(x, y, lockerChance) {
 function startChase(sv) {
   if (MODE === 'team' && K.carry) return;
   sv = sv || K.focus || S;
+  if (sv === S) chaseWhy();
   K.target = sv; K.mode = 'chase'; K.aware = 1; K.chaseT = 0; K.blood = 0; K.seenT = T; K.lastSeen = { x: sv.x, y: sv.y }; K.trailT = T;
   K.path = null; K.goal = null; K.chases++;
   if (!K.human && K.act && ['look', 'kick', 'locker'].includes(K.act.kind)) K.act = null;
-  SFX.sting(); chaseFlash = 1;
+  chaseCue(sv);
 }
-function loseChase() { if (K.mode === 'chase') stats.chasesWon++; K.aware = 0; K.blood = 0; K.breakP = null; pallets.forEach(p => p.loopT = 0); startSearch(K.lastSeen.x, K.lastSeen.y, .45); }
+function loseChase() { if (K.mode === 'chase' && (MODE !== 'team' || K.target === S)) stats.chasesWon++; K.aware = 0; K.blood = 0; K.breakP = null; pallets.forEach(p => p.loopT = 0); startSearch(K.lastSeen.x, K.lastSeen.y, .45); }
 function nearestLocker(p, R) { let b = null, bd = R; for (const L of lockers) { const d = hyp(L.cx - p.x, L.cy - p.y); if (d < bd) { bd = d; b = L; } } return b; }
 function randomPointNear(x, y, R) {
   for (let i = 0; i < 16; i++) { const tx = Math.floor(x + rand(-R, R)), ty = Math.floor(y + rand(-R, R)); if (kc(tx, ty) === 1 && !circleHit(tx + .5, ty + .5, K.r)) return { x: tx + .5, y: ty + .5 }; }
@@ -277,7 +278,7 @@ function runAct(dt) {
       K.moving = true; K.walk += dt * 12;
       // Getroffen wird, wer im Weg steht – meist das Ziel
       if (state === 'play') for (const v of SV) if (!v.hidden && !v.ghost && !v.out && !v.carried && !v.hung && v.hp > 0 && hyp(v.x - K.x, v.y - K.y) < CFG.hitR && losClear(K.x, K.y, v.x, v.y)) { hitSurvivor(v); return; }
-      if (a.t >= a.dur) { SFX.whiff(); K.act = { kind: 'recover', t: 0, dur: CFG.recover }; }
+      if (a.t >= a.dur) { SFX.whiff(); K.whiffs++; K.act = { kind: 'recover', t: 0, dur: CFG.recover }; }
       return;
     }
     case 'recover': if (K.human) K.moving = false; else if (state === 'play') { const tg = K.target || S; moveK(tg.x, tg.y, 1.3, dt); } break;
@@ -293,7 +294,7 @@ function kKick(t) {
 function kLockerOpen(L) {
   L.anim = 1; SFX.locker();
   const hv = SV.find(v => v.hidden === L);
-  if (hv && state === 'play') { K.found++; if (TUT) hitSurvivor(hv); else if (MODE === 'team') pickUp(hv); else caught(hv); return true; }
+  if (hv && state === 'play') { K.found++; if (hv === S && MODE !== 'team') { stats.found++; stats.foundSeen = L.known; } if (TUT) hitSurvivor(hv); else if (MODE === 'team') pickUp(hv); else caught(hv); return true; }
   return false;
 }
 function kBreakDone(p) {

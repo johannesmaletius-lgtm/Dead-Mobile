@@ -9,6 +9,7 @@
 //      Hintergrund-Tab, Mitspieler geht (Bot übernimmt), Spielende – über BroadcastChannel und (mit --peer) PeerJS
 //   e) Gespielter Killer online: Killer-Wahl in der Lobby, Client als Killer (Laufen, Treffer, Aufheben, Haken, Palette,
 //      Instinkt, Verlassen → KI) und Host als Killer
+//   f) Schaltschrank online: gleicher Schaltplan bei allen, Fehlversuch, Fortschritt, Weitermachen durch einen anderen
 //   --shots: Bildschirmfotos der Lobby (900×450, deviceScaleFactor 2). --fonts: Ordner mit fonts.css + *.woff2 (sonst ohne Webfonts).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), http = require('http');
@@ -16,7 +17,7 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 const args = process.argv.slice(2), opt = {};
 for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[++i]; else opt.file = args[i];
 const FILE = path.resolve(opt.file || 'index.html'), URL0 = 'file://' + FILE;
-const PORT = +(opt.port || 9000), SHOTS = opt.shots, FONTS = opt.fonts, ONLY = (opt.only || 'a,b,c,d,e').split(',');
+const PORT = +(opt.port || 9000), SHOTS = opt.shots, FONTS = opt.fonts, ONLY = (opt.only || 'a,b,c,d,e,f').split(',');
 const PEERDIR = opt.peer || process.env.PEER_DEPS;
 const CDN1 = /unpkg\.com\/peerjs/, CDN2 = /cdn\.jsdelivr\.net\/npm\/peerjs/;
 
@@ -462,6 +463,40 @@ async function killerFlow(browser, label, query) {
   await ctx.close();
 }
 
+/* ---------- f) Schaltschrank ---------- */
+async function panelFlow(browser, label, query) {
+  console.log(`\n${label}`);
+  const errs = [], ctx = await newCtx(browser);
+  const wait = (p, fn, arg, ms = 6000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false), ev = (p, fn, arg) => p.evaluate(fn, arg);
+  const H = await open(ctx, query, errs, 'Host'), C = await open(ctx, query, errs, 'Ben');
+  for (const p of [H, C]) await ev(p, () => { save.map = 'schule-team'; });
+  const code = await host(H, 'Anna', 'medic'); await join(C, 'Ben', 'janitor', code); await waitSlots(H, 'Anna*|Ben|bot:Bot');
+  await ev(H, () => { Bots.on = false; }); await H.click('#rStart');
+  for (const p of [H, C]) await wait(p, () => window.__ns.state === 'play', null, 10000);
+  await ev(H, () => { K.ctl = () => { K.moving = false; }; K.x = 42.5; K.y = 11.5; window.pt = tasks.find(t => t.type === 'panel'); });
+  await ev(C, () => { window.pt = tasks.find(t => t.type === 'panel'); });
+  ok(await ev(H, () => MAPID === 'schule-team' && !!pt), 'Karte mit Schaltschrank');
+  ok(await ev(H, () => panelOrder().join()) === await ev(C, () => panelOrder().join()), 'Gleicher Schaltplan bei beiden');
+  await ev(C, () => { S.x = pt.ax; S.y = pt.ay; }); await sleep(400); await C.keyboard.press('Space');
+  ok(await wait(H, () => { const v = SV.find(x => x.name === 'Ben'); return v.work === pt; }), 'Host sieht Ben am Schaltschrank');
+  const o = await ev(C, () => Q.order);
+  await C.keyboard.press('Digit' + (o[0] + 1));
+  ok(await wait(H, () => pt.prog === .125), 'Erster Schalter kommt beim Host an');
+  await ev(H, () => { window.loud = 0; const f = noise; noise = (x, y, R, l) => { if (l) loud++; f(x, y, R, l); }; });
+  await C.keyboard.press('Digit' + (o[3] + 1));
+  ok(await wait(H, () => loud === 1 && pt.prog === .125), 'Fehlversuch: Lärm beim Host, Fortschritt bleibt');
+  await sleep(900); await C.keyboard.press('Digit' + (o[1] + 1));
+  await wait(H, () => pt.prog === .25); await C.keyboard.press('Escape');
+  ok(await wait(H, () => !SV.find(x => x.name === 'Ben').work), 'Ben hört auf');
+  await ev(H, () => { S.x = pt.ax; S.y = pt.ay; }); await sleep(300); await H.keyboard.press('Space');
+  ok(await ev(H, () => Q && Q.n === 2), 'Anna macht bei Schalter 3 weiter');
+  await H.keyboard.press('Digit' + (o[2] + 1)); await H.keyboard.press('Digit' + (o[3] + 1));
+  for (let i = 0; i < 2; i++) await ev(H, () => { Q.lock = 0; panelDown(Q); Q.c = Q.zc; panelUp(Q); });
+  ok(await ev(H, () => pt.done) && await wait(C, () => pt.done && taskPoints() === 1), 'Fertig bei beiden, ein Punkt');
+  ok(!errs.length, 'Keine Fehler in der Konsole' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await ctx.close();
+}
+
 /* ---------- Signalserver ---------- */
 function startServer() {
   const bin = path.join(PEERDIR, 'node_modules/.bin/peerjs');
@@ -497,6 +532,7 @@ function startServer() {
       await killerFlow(browser, 'e) Gespielter Killer online (BroadcastChannel)', '?net=local#test');
       if (PEERDIR) { if (!srv) srv = await startServer(); await killerFlow(browser, 'e) Gespielter Killer online (PeerJS)', `?peer=localhost:${PORT}#test`); }
     }
+    if (ONLY.includes('f')) await panelFlow(browser, 'f) Schaltschrank online (BroadcastChannel)', '?net=local#test');
   } catch (e) { fails++; console.log('  ✗ Abbruch: ' + (e && e.stack || e)); }
   if (srv) srv.kill();
   await browser.close();

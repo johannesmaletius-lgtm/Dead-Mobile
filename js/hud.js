@@ -11,16 +11,17 @@ function drawOverlays(z, ox, oy) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   }
   const vr = Math.max(VW, VH);
-  const tA = state === 'play' ? terror * .22 * (.45 + hbPulse * .8) + (K.mode === 'chase' ? .12 : 0) + chaseFlash * .35 + (V.hp < 2 ? .1 + .05 * Math.sin(T * 3) : 0) + (MODE === 'team' && !V.out && (V.hp <= 0 || V.hung) ? .14 + .08 * Math.sin(T * 4) : 0) : 0;
+  const tA = state === 'play' ? terror * .22 * (.45 + (REDUCED ? .3 : hbPulse) * .8) + chaseFlash * (REDUCED ? .1 : .35) + (V.hp < 2 ? .1 + .05 * Math.sin(T * 3) : 0) + (MODE === 'team' && !V.out && (V.hp <= 0 || V.hung) ? .14 + .08 * Math.sin(T * 4) : 0) : 0;
   if (tA > .005) {
     const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, vr * .72);
     g.addColorStop(0, 'rgba(150,0,10,0)'); g.addColorStop(1, `rgba(150,0,10,${Math.min(.85, tA)})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   }
+  drawDangerEdge();
   const g2 = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .35, VW / 2, VH / 2, vr * .75);
   g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, VW, VH);
   drawGrain();
-  if (flash > 0) { ctx.fillStyle = `rgba(${flashCol},${flash * .45})`; ctx.fillRect(0, 0, VW, VH); }
+  if (flash > 0) { ctx.fillStyle = `rgba(${flashCol},${flash * (REDUCED ? .15 : .45)})`; ctx.fillRect(0, 0, VW, VH); }
   if (state === 'caught' && seq.phase === 'fade') { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, seq.t / 1.2)})`; ctx.fillRect(0, 0, VW, VH); }
   if (state === 'won') { ctx.fillStyle = `rgba(4,6,14,${Math.min(1, seq.t / 1.6)})`; ctx.fillRect(0, 0, VW, VH); }
   if (state === 'end') { ctx.fillStyle = 'rgba(4,5,10,.35)'; ctx.fillRect(0, 0, VW, VH); }
@@ -60,6 +61,8 @@ function icon(kind, cx, cy, s, col, lw = 2.2) {
     case 'hide': ctx.rect(-.5, -.95, 1, 1.9); ctx.stroke(); ctx.beginPath(); for (let k = 0; k < 3; k++) { ctx.moveTo(-.25, -.6 + k * .22); ctx.lineTo(.25, -.6 + k * .22); } ctx.stroke(); break;
     case 'unhide': ctx.moveTo(-.2, -.95); ctx.lineTo(-.75, -.95); ctx.lineTo(-.75, .95); ctx.lineTo(-.2, .95); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-.3, 0); ctx.lineTo(.85, 0); ctx.moveTo(.45, -.4); ctx.lineTo(.85, 0); ctx.lineTo(.45, .4); ctx.stroke(); break;
     case 'gate': ctx.moveTo(-.85, .95); ctx.lineTo(-.85, -.85); ctx.lineTo(.85, -.85); ctx.lineTo(.85, .95); ctx.moveTo(-.4, -.85); ctx.lineTo(-.4, .95); ctx.moveTo(0, -.85); ctx.lineTo(0, .95); ctx.moveTo(.4, -.85); ctx.lineTo(.4, .95); ctx.stroke(); break;
+    case 'panel': ctx.rect(-.7, -.9, 1.4, 1.8); ctx.stroke(); ctx.beginPath(); for (const k of [-.35, 0, .35]) { ctx.moveTo(k, -.55); ctx.lineTo(k, 0); } ctx.moveTo(-.35, .45); ctx.lineTo(.35, .45); ctx.stroke(); break;
+    case 'plan': ctx.moveTo(-.65, -.9); ctx.lineTo(.3, -.9); ctx.lineTo(.65, -.5); ctx.lineTo(.65, .9); ctx.lineTo(-.65, .9); ctx.closePath(); ctx.stroke(); ctx.beginPath(); for (const k of [-.25, .1, .45]) { ctx.moveTo(-.3, k); ctx.lineTo(.3, k); } ctx.stroke(); break;
     case 'duo': ctx.rect(-.95, -.35, .62, 1.15); ctx.rect(.33, -.35, .62, 1.15); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-.33, .25); ctx.lineTo(.33, .25); ctx.stroke(); ctx.beginPath(); ctx.arc(-.64, -.02, .14, 0, TAU); ctx.arc(.64, -.02, .14, 0, TAU); ctx.fill(); break;
     case 'tap': ctx.arc(0, 0, .35, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, .75, 0, TAU); ctx.stroke(); break;
     case 'arrow': ctx.moveTo(0, -.8); ctx.lineTo(.7, .1); ctx.lineTo(.28, .1); ctx.lineTo(.28, .8); ctx.lineTo(-.28, .8); ctx.lineTo(-.28, .1); ctx.lineTo(-.7, .1); ctx.closePath(); ctx.fill(); break;
@@ -119,10 +122,12 @@ function drawHUD(z, ox, oy) {
     ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.restore();
     if (ic) { const bx = px - Math.cos(a) * 20, by = py - Math.sin(a) * 20; ctx.fillStyle = 'rgba(6,7,12,.75)'; ctx.beginPath(); ctx.arc(bx, by, 11, 0, TAU); ctx.fill(); icon(ic, bx, by, 6.5, col, 1.8); }
   };
+  if (!kp) drawDangerBadge();
   if (kp) { killerHUD(edge); drawJoystick(); return; }
   if (!V.hidden) {
     const pa = .55 + .35 * Math.sin(T * 3);
     for (const t of tasks) if (!t.done) edge(t.cx, t.cy - .3, `rgba(242,193,75,${pa})`);
+    if (planWant && !planSeen) edge(MAPDEF.plan.x + .5, MAPDEF.plan.y + .7, 'rgba(235,231,220,.95)', 'plan');
     if (gatesPowered) for (const g of gates) edge((g.x0 + g.x1 + 1) / 2, g.y + .5, 'rgba(125,255,160,.9)');
   }
   if (killerVisible()) edge(K.x, K.y - .5, 'rgba(255,40,40,.95)');
@@ -136,7 +141,7 @@ function drawHUD(z, ox, oy) {
     if (S.out) return; // Zuschauer: kein Aktionsknopf, kein Joystick
   }
   // QTE
-  if (Q) drawQTE();
+  if (Q) { if (Q.type === 'panel') drawPanelQTE(); else drawQTE(); }
   // Aktions-Knopf / Pfeile
   if (Q && Q.type === 'radio') {
     for (const b of arrowPad()) {
@@ -150,22 +155,23 @@ function drawHUD(z, ox, oy) {
     let kind = null;
     if (a) kind = a.kind === 'task' ? a.o.type : a.kind === 'work' ? 'tap' : a.kind === 'vaultP' ? 'vault' : a.kind;
     if (a && a.kind === 'work' && Q.type === 'valve') kind = 'valve';
+    if (Q && Q.type === 'panel' && Q.n < PANEL_N) kind = null;   // Schalter tippt man direkt an
     if (a && a.kind === 'healing') kind = 'tap'; else if (a && a.kind === 'unhooking') kind = 'rescue';
     const live = !!kind, pulse = live ? .5 + .5 * Math.sin(T * 6) : 0;
     const hot = (Q && Q.check && (Q.type === 'gen' || Q.type === 'heal' || Q.type === 'duo')) || (a && (a.kind === 'drop' || a.kind === 'vault') && K.mode === 'chase') || (a && a.kind === 'wiggle');
     ctx.fillStyle = live ? (hot ? `rgba(195,18,31,${.45 + .25 * pulse})` : 'rgba(235,231,220,.16)') : 'rgba(6,7,12,.35)';
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
     ctx.strokeStyle = live ? `rgba(235,231,220,${.55 + .3 * pulse})` : 'rgba(235,231,220,.18)'; ctx.lineWidth = 2.5; ctx.stroke();
-    if (Q && Q.type === 'valve' && Q.hold) { ctx.strokeStyle = '#f2c14b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, 0, TAU); ctx.stroke(); }
+    if (Q && (Q.type === 'valve' || Q.type === 'panel') && Q.hold) { ctx.strokeStyle = '#f2c14b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, 0, TAU); ctx.stroke(); }
     if (MODE === 'team') teamButtonRing(b);
     if (kind) { ctx.save(); if (kind === 'valve' && Q && Q.hold) { ctx.translate(b.x, b.y); ctx.rotate(T * 4); ctx.translate(-b.x, -b.y); } icon(kind, b.x, b.y, 19, '#ebe7dc', 2.6); ctx.restore(); }
     // Erklärt allein den bereits verfügbaren Kontext; keine neuen Aktionen.
     if (a && !Q) {
-      const taskText = { gen: 'Reparieren', fuse: 'Sicherung', radio: 'Funkgerät', valve: 'Ventil', duo: 'Duo-Aufgabe' };
+      const taskText = { gen: 'Reparieren', fuse: 'Sicherung', radio: 'Funkgerät', valve: 'Ventil', panel: 'Schaltschrank', duo: 'Duo-Aufgabe' };
       const actionText = { drop: 'Palette werfen', vault: 'Fenster', vaultP: 'Palette überqueren', hide: 'Verstecken', unhide: 'Herauskommen', heal: 'Heilen', rescue: 'Retten', wiggle: 'Freikämpfen', unhooking: 'Retten' };
       const label = a.kind === 'task' ? taskText[a.o.type] : actionText[a.kind];
       if (label) {
-        ctx.save(); ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.save(); ctx.font = '12px "Special Elite", "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const w = Math.min(140, ctx.measureText(label).width + 16), x = Math.min(b.x, VW - SAR - w / 2 - 7), y = b.y + b.r + 15;
         ctx.fillStyle = 'rgba(6,7,12,.84)'; rrp(ctx, x - w / 2, y - 10, w, 20, 7); ctx.fill();
         ctx.fillStyle = '#ebe7dc'; ctx.fillText(label, x, y, w - 12); ctx.restore();
@@ -190,16 +196,16 @@ function drawJoystick() {
 function drawQTE() {
   const q = Q, c = qteCenter(), t = q.task;
   ctx.save();
-  if (q.flash > 0) { ctx.translate(Math.sin(T * 70) * 5 * q.flash, 0); }
+  if (q.flash > 0 && !REDUCED) { ctx.translate(Math.sin(T * 70) * 5 * q.flash, 0); }
   const shade = (w, h) => { ctx.fillStyle = 'rgba(6,7,12,.62)'; rrp(ctx, c.x - w / 2, c.y - h / 2, w, h, 18); ctx.fill(); };
   const prog = q.type === 'heal' ? q.heal.healProg : t.prog;
   const bar = () => { const w = 150, y = c.y + 62; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(c.x - w / 2, y, w, 6); ctx.fillStyle = q.type === 'heal' ? '#7dff9a' : '#f2c14b'; ctx.fillRect(c.x - w / 2, y, w * prog, 6); };
   const bad = q.flash > 0;
   if ((TUT || !qteSeen.has(q.type)) && !(q.type === 'duo' && !duoBoth(t))) {
     const hint = { gen: isTouch ? 'Tippen, wenn die Nadel im weißen Feld ist' : 'Leertaste, wenn die Nadel im weißen Feld ist',
-      fuse: isTouch ? 'Tippen, wenn der rote Strich im weißen Feld ist – 3×' : 'Leertaste, wenn der rote Strich im weißen Feld ist – 3×',
+      fuse: isTouch ? 'Dreimal tippen, wenn der rote Strich im weißen Feld ist' : 'Dreimal Leertaste, wenn der rote Strich im weißen Feld ist',
       radio: isTouch ? 'Pfeile merken, dann nachtippen' : 'Pfeile merken, dann mit den Pfeiltasten nachmachen',
-      valve: isTouch ? 'Knopf halten lässt Druck ab – Nadel im grünen Feld halten' : 'Leertaste halten lässt Druck ab – Nadel im grünen Feld halten',
+      valve: isTouch ? 'Knopf halten lässt Druck ab. Halte die Nadel im grünen Feld' : 'Leertaste halten lässt Druck ab. Halte die Nadel im grünen Feld',
       heal: isTouch ? 'Heilen: tippen, wenn die Nadel im weißen Feld ist' : 'Heilen: Leertaste, wenn die Nadel im weißen Feld ist',
       duo: isTouch ? 'Zu zweit: tippen, wenn die Nadel im weißen Feld ist' : 'Zu zweit: Leertaste, wenn die Nadel im weißen Feld ist' }[q.type];
     const ph = { gen: 150, fuse: 120, radio: 110, valve: 130, heal: 150, duo: 150 }[q.type];
@@ -370,12 +376,12 @@ function selfStatus() {
   } else if (S.hung) {
     const fight = S.hookProg >= .5, saving = S.unhookProg > 0;
     panel(high, 260, S.hookProg, fight ? `rgba(255,45,45,${.75 + .25 * Math.sin(T * 8)})` : '#b3121b', .5,
-      fight ? 'Kampfphase – halte durch!' : 'Am Haken', fight ? '#ff6b6b' : '#ebe7dc',
-      saving ? 'Du wirst gerettet …' : S.camped ? 'Der Killer lauert – die Zeit läuft langsamer' : S.hookN >= 2 ? 'Beim nächsten Haken ist es vorbei' : 'Warte auf Rettung', saving ? '#7dff9a' : undefined);
+      fight ? 'Kampfphase, halte durch!' : 'Am Haken', fight ? '#ff6b6b' : '#ebe7dc',
+      saving ? 'Du wirst gerettet …' : S.camped ? 'Der Killer lauert, die Zeit läuft langsamer' : S.hookN >= 2 ? 'Beim nächsten Haken ist es vorbei' : 'Warte auf Rettung', saving ? '#7dff9a' : undefined);
     if (saving) { ctx.fillStyle = '#ebe7dc'; ctx.fillRect(VW / 2 - 130, high + 15, 260 * S.unhookProg, 3); }
   } else if (S.hp <= 0) {
     const healing = T - S.healedT < .3;
-    panel(low, 220, S.healProg, '#7dff9a', 0, healing ? 'Du wirst geheilt …' : 'Am Boden', healing ? '#7dff9a' : '#ff9640', 'Kriech weg – ein Teamkollege kann dich aufrichten');
+    panel(low, 220, S.healProg, '#7dff9a', 0, healing ? 'Du wirst geheilt …' : 'Am Boden', healing ? '#7dff9a' : '#ff9640', 'Kriech weg, ein Teamkollege kann dich aufrichten');
   } else if (T - S.healedT < .3 && S.healProg > 0) {
     panel(high, 200, S.healProg, '#7dff9a', 0, 'Du wirst geheilt …', '#7dff9a');
   }
