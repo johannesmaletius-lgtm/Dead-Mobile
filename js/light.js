@@ -171,6 +171,7 @@ function drawGlows(visM) {
     if (gatesPowered) for (const g of gates) {
       ctx.strokeStyle = `rgba(160,255,190,${.7 * p})`; ctx.lineWidth = .06; ctx.strokeRect(g.x0 - .2, g.y - 1.2, g.x1 - g.x0 + 1.4, 1.9);
     }
+    drawPlanGlow(visM);
     if (MODE === 'team') drawTeamWorld(visM);
     if (ROLE === 'killer') drawKillerSense();
   }

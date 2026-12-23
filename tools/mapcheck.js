@@ -22,7 +22,7 @@ function check(def, id) {
   const G = rows.map(r => r.split(''));
   const ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 'T' : G[y][x];
   const at = (x, y) => `(${x},${y})`;
-  const legal = new Set('T#WD.PtkBOLHGFVRCEY123456789abcdef'.split(''));
+  const legal = new Set('T#WD.PtkBOLHGFVSRCEY123456789abcdef'.split(''));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!legal.has(G[y][x])) err(`Unbekanntes Zeichen '${G[y][x]}' bei ${at(x, y)}`);
   // Rand
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -79,7 +79,7 @@ function check(def, id) {
     else if (room[I(...a)] === room[I(...b)]) warn(`${c === 'D' ? 'Tür' : 'Fenster'} bei ${at(x, y)} verbindet denselben Raum`);
   }
   // Objekte, die Boden berühren müssen
-  const names = { G: 'Aggregat', F: 'Sicherungskasten', V: 'Ventil', H: 'Haken', Y: 'Duo-Station' };
+  const names = { G: 'Aggregat', F: 'Sicherungskasten', V: 'Ventil', S: 'Schaltschrank', H: 'Haken', Y: 'Duo-Station' };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = G[y][x];
     if (names[c] && !touchesFloor(x, y)) err(`${names[c]} bei ${at(x, y)} berührt keinen Boden`);
@@ -93,7 +93,13 @@ function check(def, id) {
     else if (G[y0][x0 + 1] !== 'R') err('Funkgerät R muss im Auto oben an zweiter Stelle stehen (CRCC)');
   }
   // Aufgaben
-  const regular = (count.G || 0) + (count.F || 0) + (count.V || 0) + (count.R || 0), team = def.team !== false && !!(count.Y);
+  const regular = (count.G || 0) + (count.F || 0) + (count.V || 0) + (count.S || 0) + (count.R || 0), team = def.team !== false && !!(count.Y);
+  if (count.S) {
+    const p = def.plan;
+    if (count.S > 1) err(`Nur ein Schaltschrank 'S' je Karte (gefunden ${count.S})`);
+    if (!p) err("Schaltschrank 'S' braucht einen Schaltplan (plan: { x, y } auf einer Wandkachel)");
+    else if (ch(p.x, p.y) !== '#' || ch(p.x, p.y + 1) !== '.') err(`Schaltplan bei ${at(p.x, p.y)}: muss auf einer Wand '#' mit Boden darunter hängen`);
+  }
   if (count.Y && count.Y !== 2) err(`Duo-Aufgabe braucht genau 2 'Y' (gefunden ${count.Y})`);
   if (count.Y === 2) {
     const ys = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (G[y][x] === 'Y') ys.push([x, y]);
@@ -133,7 +139,7 @@ function check(def, id) {
   while (st.length) { const i = st.pop(), px = i % W, py = (i / W) | 0; for (const [dx, dy] of D4) { const nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = I(nx, ny); if (!reach[j] && walk(G[ny][nx])) { reach[j] = 1; st.push(j); } } }
   const unreach = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (G[y][x] === '.' && !reach[I(x, y)]) unreach.push(at(x, y));
   if (unreach.length) err(`${unreach.length} Bodenkacheln nicht erreichbar, z. B. ${unreach.slice(0, 5).join(' ')}`);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ('GFVHYL'.includes(G[y][x]) || G[y][x] === 'R') {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ('GFVSHYL'.includes(G[y][x]) || G[y][x] === 'R') {
     const ok = D4.some(([dx, dy]) => reach[I(x + dx, y + dy)] && '.D'.includes(ch(x + dx, y + dy)));
     if (!ok && touchesFloor(x, y)) err(`Objekt '${G[y][x]}' bei ${at(x, y)} ist nicht erreichbar`);
   }
@@ -168,7 +174,7 @@ function report(id, def) {
 /* ChatGPT-Antwort (Markdown) → Kartendefinition.
    Robust gegen Kopierfehler: ```-Zeilen dürfen fehlen, vor der ersten Rasterzeile darf Fremdtext kleben,
    das JSON darf direkt an der letzten Rasterzeile hängen. */
-const GRID_CHARS = 'T#WD.PtkBOLHGFVRCEY123456789abcdef';
+const GRID_CHARS = 'T#WD.PtkBOLHGFVSRCEY123456789abcdef';
 const isGridLine = l => l.length >= 20 && [...l].every(c => GRID_CHARS.includes(c));
 const gridShare = l => l.length ? [...l].filter(c => GRID_CHARS.includes(c)).length / l.length : 0;
 const cleanLine = l => l.replace(/\s+$/, '').replace(/^\s*"/, '').replace(/",?$/, '');
@@ -201,7 +207,7 @@ function findGrid(txt, notes) {
     i = j;
   }
   if (!best || best.j - best.i < 10) return null;
-  const rows = L.slice(best.i, best.j), w = best.w, seg = /[T#WD.PtkBOLHGFVRCEY1-9a-f]+/g;
+  const rows = L.slice(best.i, best.j), w = best.w, seg = /[T#WD.PtkBOLHGFVSRCEY1-9a-f]+/g;
   // Nachbarzeilen gleicher Breite mit einzelnen Tippfehlern mitnehmen (der Prüfer meldet die Zeichen)
   let i = best.i - 1, j = best.j;
   while (i >= 0 && L[i].length === w && gridShare(L[i]) >= .9) rows.unshift(L[i--]);

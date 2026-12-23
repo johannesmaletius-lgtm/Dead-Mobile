@@ -32,7 +32,7 @@
   <button id="specEnd" class="pill gold">Ergebnis</button>
 </div>
 <div id="tutCard" hidden role="status" aria-live="polite">
-  <div class="thead"><div id="tutStep" class="tstep"></div><button id="tutSkip" class="skip">Überspringen ›</button></div>
+  <div class="thead"><div id="tutStep" class="tstep"></div><div class="tbtns"><button id="tutLeave" class="skip">Zum Menü</button><button id="tutSkip" class="skip">Überspringen</button></div></div>
   <p id="tutText"></p>
   <div class="row" id="tutGoRow" hidden><button id="tutGo" class="pill gold">Los geht’s</button></div>
 </div>
@@ -49,10 +49,10 @@
 </section>
 
 <section id="pause" class="screen" hidden>
-  <div class="row">
-    <button id="resume" class="btn" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-    <button id="restart" class="btn" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.7 5.9l1.9.6A6 6 0 1 0 12 6v3L7 5l5-4z"/></svg></button>
-    <button id="leaveP" class="btn" hidden aria-label="Zum Menü"><svg viewBox="0 0 24 24"><path d="M4 3h10v2H6v14h8v2H4zM15.5 7.5 20 12l-4.5 4.5V13.5H9v-3h6.5z"/></svg></button>
+  <div class="row prow">
+    <button id="resume" class="btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span class="cap">Weiter</span></button>
+    <button id="restart" class="btn"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.7 5.9l1.9.6A6 6 0 1 0 12 6v3L7 5l5-4z"/></svg><span class="cap">Neu starten</span></button>
+    <button id="leaveP" class="btn"><svg viewBox="0 0 24 24"><path d="M4 3h10v2H6v14h8v2H4zM15.5 7.5 20 12l-4.5 4.5V13.5H9v-3h6.5z"/></svg><span class="cap">Zum Menü</span></button>
   </div>
   <button id="sndP" class="rnd" aria-label="Ton an oder aus"></button>
 </section>
@@ -66,11 +66,11 @@
 <section id="end" class="screen" hidden>
   <h2 id="endWord" class="logo"></h2>
   <div id="teamRes" class="tres" hidden></div>
-  <div class="sum"><div class="grade"><b id="grade"></b><span id="score"></span></div><div id="sgrid" class="sgrid"></div></div>
+  <div class="sum"><div class="grade"><b id="grade"></b><span id="score"></span></div><div class="facts"><div id="tiles" class="tiles"></div><div id="sgrid" class="sgrid"></div></div></div>
+  <p id="tip" class="tip"></p>
   <div id="endStats" class="stats"></div>
   <div id="endBest" class="best" hidden></div>
-  <button id="again" class="btn" aria-label="Nochmal"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.7 5.9l1.9.6A6 6 0 1 0 12 6v3L7 5l5-4z"/></svg></button>
-  <button id="endLeave" class="pill back" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Menü</span></button>
+  <div class="row"><button id="again" class="pill gold">Nochmal</button><button id="endLeave" class="pill">Zum Menü</button></div>
 </section>
 
 <!-- Team-Menü und Lobby (js/lobby.js) -->
@@ -137,6 +137,9 @@
 <script src="js/tasks.js"></script>
 <script src="js/killer.js"></script>
 <script src="js/kplayer.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/danger.js"></script>
+<script src="js/report.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/bots.js"></script>

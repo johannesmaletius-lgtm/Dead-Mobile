@@ -22,6 +22,9 @@ Plan und Spielregeln für den Mehrspieler-Ausbau: `docs/PLAN.md`. Kartenformat: 
 | `js/tasks.js` | Aufgaben + Quick-Time-Events (Aggregat, Sicherung, Funk, Ventil) |
 | `js/killer.js` | Killer-KI (Sicht, Patrouille, Suche, Verfolgung, Ausfallschritt, Lärm), Wirkungen `kKick` `kLockerOpen` `kBreakDone` |
 | `js/kplayer.js` | Gespielter Killer: Steuerung, Jagd-Erkennung, Aktionen, Instinkt, Killer-HUD, Endbildschirm, `buzz()` (Haptik) |
+| `js/panel.js` | Schaltschrank (Aufgabe `panel`, Zeichen `S`): zweistufiger Prototyp samt Schaltplan |
+| `js/danger.js` | Warnstufen für Überlebende (`DANGER`, `dangerNow`), Beginn einer Jagd (`chaseCue`) |
+| `js/report.js` | Rundenbericht: Ereignisse zählen (`missed`, `chaseWhy`), drei Werte und ein Tipp |
 | `js/flow.js` | Treffer, Erwischt-/Haken-Sequenz, Sieg, Endbildschirm, `step()` (Welt-Update), Kamera |
 | `js/rules.js` | Team-Regeln: Boden, Tragen, Haken, Retten, Heilen, Zappeln, Duo, Killer-Teamteil, Team-Ende, Zuschauen |
 | `js/bots.js` | Bots (`Bots`): KI-Überlebende für freie Plätze – Flucht, Ausweichen, Team-Plan (retten, heilen, Duo, Aufgaben, Tor) |
@@ -93,6 +96,16 @@ Alles wirkt nur mit `MODE === 'team'`. Kopfkommentar in `js/rules.js` = vollstä
 - **Haptik** `buzz(ms)` (Treffer, Betäubung, verpatzte Skill-Checks), **Vollbild** `#fsT`, Jagdmusik nur für den Gejagten (andere leise in der Nähe).
 - **Wetter** je Karte: `MAPS[id].weather` = `'rain'` (Regen, Gewitter mit `lightning()`) | `'fog'` (Nebel, Glühwürmchen). Zeitplan aus `T` und
   `hash` (kein `Math.random` im Zeichnen neuer Effekte). **Licht**: `conePath()` wirft Schatten an hohen Kacheln (`TALL`), farbiges Licht über `gcv`.
+
+## Menüwege, Warnstufen, Bericht, Schaltschrank
+- **Menü:** Alle Wege zum Titel laufen über `Lobby.leaveGame()` → `titleScene()` (setzt Karte, Welt, Team, Eingaben und Anzeigen zurück).
+  `gameButtons` ändert nur noch die Beschriftung online. Neuer globaler Zustand muss in `resetWorld`/`clearInput` zurückgesetzt werden.
+- **Warnstufen:** nur aus der KI abgeleitet, ändern sie nie, kein Zufall, keine Richtung. Stufe 3 nur, wenn die Jagd mir gilt. `REDUCED` = kein Pulsieren.
+- **Bericht:** `stats` zählt nur den eigenen Spieler (`sv === S`). Neue Tipps in `survTip`/`killerTip` mit Gewicht, immer aus einem gezählten Ereignis.
+- **Schaltschrank:** Zustand steckt ganz in `t.prog` (`panelSteps`), darum ohne eigene Netznachricht. Reihenfolge aus `roundSeed` (online
+  `spawn` des Hosts). Nur auf `schule-team`; Solo hat ihn bewusst nicht. Karte braucht `plan: { x, y }`.
+- **Texte im Spiel:** Deutsch, ohne Pfeile und Gedankenstriche.
+- `js/render.js`: Der Bodenatlas lädt nach; dabei `Math.random` nicht verbrauchen (siehe `floorMaterialAtlas.onload`).
 
 ## Bots (Phase 3, `js/bots.js`)
 - `startTeam` ruft `Bots.attach()`: jeder Platz mit `kind: 'bot'` bekommt `sv.bot` (Gedächtnis) und `sv.ctl = Bots.think`.
@@ -178,10 +191,13 @@ NODE_PATH="$(npm root -g)" node tools/regress.js index.html /tmp/bilder
 git worktree add /tmp/alt HEAD && NODE_PATH="$(npm root -g)" node tools/regress.js /tmp/alt/index.html index.html
 ```
 Netz und Lobby (a: BroadcastChannel, b: echtes PeerJS mit lokalem Signalserver, c: offline mit Bots, d: Synchronisierung im Spiel,
-e: gespielter Killer online – als Client und als Host):
+e: gespielter Killer online – als Client und als Host, f: Schaltschrank online):
 ```bash
 # <deps> enthält node_modules/peer (Server) und node_modules/peerjs; ohne --peer wird b übersprungen
 NODE_PATH="$(npm root -g)" node tools/nettest.js index.html --peer <deps> [--shots /tmp/netz] [--fonts <ordner>] [--only a,c]
+# Moduswechsel im echten Spiel (ohne #test, Rechner und Handy) · Warnstufen, Bericht, Schaltschrank
+NODE_PATH="$(npm root -g)" node tools/modetest.js [bildordner]
+NODE_PATH="$(npm root -g)" node tools/signaltest.js [bildordner]
 # Bots: 3 Bots allein gegen den Killer, Statistik je Karte
 NODE_PATH="$(npm root -g)" node tools/botsim.js --n 30
 # Gespielter Killer: Szenarien bzw. Autopilot gegen die Bots

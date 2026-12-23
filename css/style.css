@@ -224,3 +224,24 @@ body{color:var(--chalk);font-family:var(--f-type);-webkit-user-select:none;user-
 #team.kb-name .sub,#team.kb-name .acts,#team.kb-name .skins,#team.kb-name .who>div.lbl,
 #team.kb-code .sub,#team.kb-code .who,#team.kb-code .acts>:not(.joinrow){display:none}
 @media (prefers-reduced-motion: reduce){.slot.new,#notice{animation:none}.nmsg.busy::after,.wait::after{animation:none;content:'…'}}
+
+/* ================= Pause mit beschrifteten Knöpfen, Rundenbericht ================= */
+.prow{gap:clamp(26px,5vw,54px);padding-bottom:30px}
+.btn{position:relative}
+.btn .cap{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);white-space:nowrap;font:15px/1.2 var(--f-type);letter-spacing:.03em}
+#tutCard .tbtns{display:flex;gap:6px}
+#end{background:rgba(6,7,12,.82);overflow-y:auto;touch-action:pan-y;justify-content:flex-start}
+#end>:first-child{margin-top:auto}
+#end>:last-child{margin-bottom:auto}
+#end .pill{min-width:128px;font-size:17px}
+#end .stats{font-size:18px}
+#end .stats svg{width:22px;height:22px}
+.facts{display:flex;flex-direction:column;gap:clamp(8px,2vh,16px)}
+.tiles{display:flex;gap:clamp(18px,3.4vw,38px);text-align:left}
+.tiles div{display:flex;flex-direction:column;gap:2px}
+.tiles b{font:700 clamp(28px,min(5vw,9vh),46px)/1 var(--f-chalk);color:var(--chalk);font-variant-numeric:tabular-nums}
+.tiles span{font-size:12.5px;color:var(--chalk2)}
+#end .sgrid{grid-template-columns:repeat(3,minmax(0,auto));gap:clamp(3px,1vh,7px) clamp(16px,2.4vw,28px)}
+#end .sgrid div{font-size:13px;gap:12px;padding-bottom:2px}
+.tip{margin:0;max-width:min(620px,calc(100vw - 40px));font-size:clamp(15px,min(2.2vw,4.4vh),18px);line-height:1.35;color:var(--aura);text-wrap:balance}
+@media (max-width:560px){#end .sgrid{grid-template-columns:repeat(2,minmax(0,auto))}}

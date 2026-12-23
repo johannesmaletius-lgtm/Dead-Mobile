@@ -2,7 +2,7 @@
 /* Dead Mobile – Karte: Lader, Räume/Masken, Objekte, Kollision, Sichtlinie, A* */
 /* ================= Karte =================
    # Wand  T Baum  W Fenster  D Tür  P Palette  t Tisch  k Theke  B Regal/Tribüne  O Kessel
-   L Spind  H Haken  G Aggregat  F Sicherungskasten  V Ventil  R Funk (Streifenwagen C)  E Tor  Y Duo-Station
+   L Spind  H Haken  G Aggregat  F Sicherungskasten  V Ventil  S Schaltschrank  R Funk (Streifenwagen C)  E Tor  Y Duo-Station
    1–9, a–f Raum-Marker (Räume 1–15). Karten stehen in js/maps/*.js, loadMap(id) baut alles neu auf. */
 let MAPID = '', MAPDEF = null, ROOMS = {}, W = 0, H = 0, N = 0, NR = 0, NEED = 0, G = [];
 const ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 'T' : G[y][x];
@@ -11,7 +11,7 @@ const D4 = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const WALLISH = c => c === '#' || c === 'W';
 const TALL = new Set(['#', 'T', 'B', 'O', 'L', 'C', 'R', 'E']);
-const OBJH = { '#': .6, W: .6, T: 1.05, B: 1.1, O: 1.3, L: 1.3, H: 1.9, E: 1.6, C: .7, R: .7, F: 1.05, G: .95, V: .7, t: .38, k: .5, P: 1.05, Y: 1.05 };
+const OBJH = { '#': .6, W: .6, T: 1.05, B: 1.1, O: 1.3, L: 1.3, H: 1.9, E: 1.6, C: .7, R: .7, F: 1.05, G: .95, V: .7, S: 1.05, t: .38, k: .5, P: 1.05, Y: 1.05 };
 const WH = 0.55; // sichtbare Wandhöhe
 const roomId = c => c >= '1' && c <= '9' ? +c : c >= 'a' && c <= 'f' ? c.charCodeAt(0) - 87 : 0;
 /* Standardwerte je Bodenart (für Karten, die nur den Boden angeben) */
@@ -33,8 +33,8 @@ function freeNeighbor(x, y) {
   return { x: x + .5, y: y + 1.5 };
 }
 const axisAt = (x, y) => (stSolid(x - 1, y) && stSolid(x + 1, y)) ? { x: 0, y: 1 } : { x: 1, y: 0 };
-const TASK_T = { G: 'gen', F: 'fuse', V: 'valve', R: 'radio' };
-const TASK_ORDER = ['gen', 'fuse', 'radio', 'valve', 'duo'];
+const TASK_T = { G: 'gen', F: 'fuse', V: 'valve', R: 'radio', S: 'panel' };
+const TASK_ORDER = ['gen', 'fuse', 'radio', 'valve', 'panel', 'duo'];
 const taskAura = (c, x, y) => c === 'R' ? { x: x - .15, y: y - .95, w: 1.3, h: 1.25 } : c === 'F' ? { x: x + .12, y: y - .75, w: .76, h: 1.6 } : { x: x + .02, y: y - .62, w: .96, h: 1.55 };
 /* Räume mit Boden (für Zufallsziele) */
 const allRooms = () => { const a = []; for (let r = 1; r <= NR; r++) if (roomFloor[r] && roomFloor[r].length) a.push(r); return a; };

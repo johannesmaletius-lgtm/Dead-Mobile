@@ -48,6 +48,9 @@ const A = {
 };
 const SFX = {
   heart(v) { A.tone('sine', 64, 38, .17, .9 * v); A.tone('sine', 56, 34, .15, .6 * v, .17); },
+  far() { A.tone('sine', 96, 70, .8, .22); A.tone('sine', 144, 104, .7, .08, .05); },
+  near() { A.tone('sine', 208, 185, .5, .13); },
+  search() { A.tone('triangle', 277, 262, .3, .16); A.tone('triangle', 311, 294, .42, .16, .22); A.noise(.4, .08, 'bandpass', 420, 260, 5, .1); },
   sting() { A.tone('sawtooth', 1250, 2150, .6, .09); A.tone('sawtooth', 1318, 2240, .6, .07); A.noise(.5, .18, 'bandpass', 3200, 1500, 2); A.tone('sine', 82, 32, 1, .8); },
   whoosh() { A.noise(.24, .35, 'bandpass', 1500, 380, 1.4); },
   hit() { A.noise(.35, .9, 'lowpass', 900, 160, 1); A.tone('sine', 130, 40, .35, .8); A.tone('sawtooth', 700, 420, .5, .08, .05); },
@@ -84,7 +87,8 @@ function updateMusic() {
   const now = A.c.currentTime;
   if (A.rain) { const v = viewer(), out = v && (v.mask & OUTMASK) !== 0; A.rain.gain.setTargetAtTime(WEATHER !== 'rain' || state === 'paused' ? 0 : state === 'play' && !out ? .012 : .034, now, .4); }
   // Jagdmusik: voll für den Gejagten (und den Killer-Spieler), für die anderen im Team nur leise in seiner Nähe
-  const want = !(state === 'play' && K.mode === 'chase') ? 0 : (MODE !== 'team' || ROLE === 'killer' || K.target === viewer()) ? 1 : clamp(terror * .9, 0, .55);
+  const base = !(state === 'play' && K.mode === 'chase') ? 0 : (MODE !== 'team' || ROLE === 'killer' || K.target === viewer()) ? 1 : clamp(terror * .9, 0, .55);
+  const want = base * (state === 'play' && viewer().hidden ? .4 : 1);   // im Spind tritt die Musik zurück: man hört ihn wieder
   A.mus.gain.setTargetAtTime(want * .5, now, want ? .25 : 1.2);
   MUS.lvl = want ? 1 : Math.max(0, MUS.lvl - 1 / 60 / 3);
   if (MUS.lvl > 0) {

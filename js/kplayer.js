@@ -157,12 +157,12 @@ function kHints() {
   if (ROLE !== 'killer' || state !== 'play') return;
   const h = K.hintN || (K.hintN = {}), key = isTouch ? ['den roten Knopf', 'den kleinen Knopf', 'das Auge'] : ['Leertaste', 'E', 'Q'];
   const say = (k, msg) => { if (!h[k] && T - toastT > 2.8) { h[k] = 1; toast(msg); } };
-  if (T - stats.t0 > .6) say('go', `Finde die Überlebenden – Angriff: ${key[0]}`);
+  if (T - stats.t0 > .6) say('go', `Finde die Überlebenden. Angriff: ${key[0]}`);
   if (T - stats.t0 > 9) say('inst', `Instinkt (${key[2]}) zeigt kurz, wer in der Nähe ist`);
   if (SV.some(isDowned) && !(K.act && K.act.kind === 'wipe')) say('pick', `Am Boden! Heb dein Opfer auf (${key[1]})`);
-  if (K.carry) say('hook', `Trag dein Opfer zu einem Haken – dort ${key[0]}`);
+  if (K.carry) say('hook', `Trag dein Opfer zu einem Haken, dort ${key[0]}`);
   if (K.acts && K.acts.alt && K.acts.alt.kind === 'break') say('brk', `Palette im Weg: zerbrich sie (${key[1]})`);
-  if (endgame) say('end', 'Die Tore sind offen – lass sie nicht entkommen!');
+  if (endgame) say('end', 'Die Tore sind offen, lass sie nicht entkommen!');
 }
 
 /* ================= HUD ================= */
@@ -273,8 +273,7 @@ function showKillerEnd() {
   const score = Math.round(Math.min(100, kills * 24 + Math.min(K.hooksN, 6) * 3 + Math.min(K.hits, 8) + (esc === 0 && kills === SV.length ? 10 : 0)));
   const g = score >= 90 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : score >= 40 ? 'C' : 'D';
   $('#grade').textContent = g; $('#grade').className = score >= 60 ? '' : 'lo'; $('#score').textContent = score + ' / 100';
-  const rows = [['Sacrifices', kills + ' / ' + SV.length], ['Escaped', esc], ['Hits', K.hits], ['Hooks', K.hooksN], ['Chases', K.chases], ['Chase Time', fmt(stats.chase)], ['Pallets Broken', K.breaks], ['Times Stunned', stats.stuns]];
-  $('#sgrid').innerHTML = rows.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
+  showKillerReport(kills, esc);
   $('#endStats').innerHTML = `<span class="time">${fmt(stats.end - stats.t0)}</span>`;
   if (!TEST) { save.kgames = (save.kgames || 0) + 1; if (kills > (save.kbest || 0)) save.kbest = kills; persist(); }
   $('#endBest').hidden = true;

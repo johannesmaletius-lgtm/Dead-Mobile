@@ -35,6 +35,31 @@ function drawGrain() {
   ctx.save(); ctx.translate(-ox, -oy);
   ctx.fillStyle = grainPat; ctx.fillRect(0, 0, VW + 128, VH + 128); ctx.restore();
 }
+/* Optionaler, vorgerenderter Materialatlas (braucht keinen Webserver). Der
+   alte Boden bleibt vollständig erhalten; fehlt das Bild, bleibt alles spielbar. */
+const floorMaterialAtlas = new Image();
+floorMaterialAtlas.onload = () => {
+  if (!(W > 0 && H > 0 && MAPDEF)) return;
+  // Das Bild kommt irgendwann nach dem Start: Die Deko (decorStains) nutzt Math.random. Hier mit eigenem Zufall neu
+  // zeichnen, sonst verschiebt der Ladezeitpunkt den Spielzufall.
+  const R = Math.random; Math.random = mulberry(4711);
+  try { buildFloor(); } finally { Math.random = R; }
+};
+floorMaterialAtlas.src = 'assets/visuals/floor-atlas.webp';
+function materialTexture(f, x, y, ft) {
+  const a = floorMaterialAtlas;
+  if (!a.complete || a.naturalWidth !== 768 || a.naturalHeight !== 512) return;
+  const cell = ft === 'wood' ? (MAPID === 'ferienlager' ? 2 : 0) : ft === 'tiles' ? 1
+    : ft === 'lino' ? 3 : (ft === 'concrete' || ft === 'cellar' || ft === 'asphalt') ? 4
+    : (ft === 'grass' || ft === 'forest') ? 5 : -1;
+  if (cell < 0) return;
+  // 2×2 Weltkacheln pro Material, nur die eigentliche Bodenschicht.
+  const sx = (cell % 3) * 256 + 2 + (x % 2) * 126;
+  const sy = Math.floor(cell / 3) * 256 + 2 + (y % 2) * 126;
+  f.save(); f.globalAlpha = .32;
+  f.drawImage(a, sx, sy, 126, 126, x, y, 1, 1);
+  f.restore();
+}
 /* Boden einmal vorzeichnen */
 function buildFloor() {
   floorCv.width = W * FR; floorCv.height = H * FR;
@@ -82,6 +107,7 @@ function buildFloor() {
         f.fillStyle = '#0a100c'; f.fillRect(x, y, 1, 1);
         for (let k = 0; k < 4; k++) { f.fillStyle = A_(.3); f.fillRect(x + rnd(), y + rnd(), .06, .06); }
     }
+    materialTexture(f, x, y, ft);
   }
   // Kartenspezifische Bodenbemalung (Linien, Markierungen …)
   if (MAPDEF.decorFloor) MAPDEF.decorFloor(f, rnd);
