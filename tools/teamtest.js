@@ -403,7 +403,7 @@ if (dir) fs.mkdirSync(dir, { recursive: true });
     t.freeK(); toastMsg = null; n.startChase(A); n.giveUpChase(A);
     const other = toastMsg;
     n.startChase(S); n.giveUpChase(S);
-    return { ok: other === null && toastMsg === 'Er hat genug von dir – er sucht die anderen!', info: `fremder Gejagter: ${other}, eigener: „${toastMsg}"` };
+    return { ok: other === null && toastMsg === 'Er hat genug von dir und sucht die anderen!', info: `fremder Gejagter: ${other}, eigener: „${toastMsg}"` };
   });
 
   // 10) Team-Ende und Zuschauen
