@@ -60,6 +60,18 @@ function windowTile(x, y) {
     ctx.fillStyle = '#0a0e15'; ctx.fillRect(x + .24, y - WH + .1, .52, .8);
     ctx.strokeStyle = 'rgba(170,200,235,.22)'; ctx.lineWidth = .025; ctx.beginPath(); ctx.moveTo(x + .3, y - WH + .6); ctx.lineTo(x + .55, y - WH + .2); ctx.stroke();
   }
+  // Helle, verwitterte Doppelkontur macht das Fenster im Lichtkegel lesbar.
+  ctx.save(); ctx.strokeStyle = '#b0b9b6'; ctx.lineWidth = .045;
+  if (w.ax.y !== 0) {
+    ctx.strokeRect(x + .10, y - WH + .14, .80, .72);
+    ctx.strokeStyle = '#777e7a'; ctx.lineWidth = .025;
+    ctx.strokeRect(x + .15, y - WH + .19, .70, .62);
+  } else {
+    ctx.strokeRect(x + .16, y - WH + .06, .68, .88);
+    ctx.strokeStyle = '#777e7a'; ctx.lineWidth = .025;
+    ctx.strokeRect(x + .24, y - WH + .10, .52, .80);
+  }
+  ctx.restore();
   if (blocked) {
     const p = .6 + .4 * Math.sin(T * 6);
     ctx.strokeStyle = `rgba(210,20,30,${.85 * p})`; ctx.lineWidth = .09; ctx.lineCap = 'round';
@@ -132,7 +144,11 @@ function lockerTile(x, y) {
     ctx.fillStyle = '#3d4d5c'; ctx.fillRect(l - op * .22, D - h + .03, .12 + (1 - op) * (r - l - .2), h - .05);
   } else {
     ctx.fillStyle = 'rgba(0,0,0,.5)'; for (let k = 0; k < 3; k++) ctx.fillRect(l + .2, D - h + .14 + k * .08, r - l - .4, .035);
-    ctx.fillStyle = '#9aa3ad'; ctx.fillRect(r - .2, D - h + .6, .05, .16);
+    // Erkennbarer Griff und hellere Kante, nur bei geschlossener Tür.
+    ctx.fillStyle = '#95a5b0'; ctx.fillRect(l + .035, D - h + .035, .035, h - .08);
+    ctx.fillRect(l + .06, D - h + .035, r - l - .12, .035);
+    ctx.fillStyle = '#252c31'; ctx.fillRect(r - .25, D - h + .54, .16, .29);
+    ctx.fillStyle = '#cad0cd'; ctx.fillRect(r - .19, D - h + .59, .075, .19);
   }
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(l, D - h, .025, h); ctx.fillRect(r - .025, D - h, .025, h);
 }
@@ -201,6 +217,7 @@ function plankBox(x, y, w, d, h, horiz) {
   ctx.fillStyle = '#5e4527'; ctx.fillRect(x, y + d - h, w, h);
   ctx.fillStyle = 'rgba(40,25,10,.55)';
   if (horiz) for (let k = 1; k < 6; k++) ctx.fillRect(x + k * w / 6, y - h, .03, d); else for (let k = 1; k < 6; k++) ctx.fillRect(x, y - h + k * d / 6, w, .03);
+  ctx.strokeStyle = '#b79b70'; ctx.lineWidth = .045; ctx.strokeRect(x + .035, y - h + .035, w - .07, d - .07);
 }
 function palletTile(x, y) {
   const p = palletAt[I(x, y)];
@@ -214,10 +231,14 @@ function palletTile(x, y) {
     for (let k = 1; k < 5; k++) { const t = k / 5; ctx.moveTo(bx + w, y + .06 + t * .88); ctx.lineTo(bx + .06, y + .06 + t * .88 - h); } ctx.stroke();
     ctx.fillStyle = '#6b4f2c'; ctx.beginPath(); ctx.moveTo(bx + w, y + .94); ctx.lineTo(bx + .06, y + .94 - h); ctx.lineTo(bx - .02, y + .94 - h); ctx.lineTo(bx + w - .08, y + .94); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,230,190,.12)'; ctx.beginPath(); ctx.moveTo(bx + w, y + .06); ctx.lineTo(bx + .06, y + .06 - h); ctx.lineTo(bx + .12, y + .06 - h); ctx.lineTo(bx + w, y + .14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#bea47c'; ctx.lineWidth = .045; ctx.beginPath();
+    ctx.moveTo(bx + w - .035, y + .90); ctx.lineTo(bx + .085, y + .90 - h);
+    ctx.moveTo(bx + w - .035, y + .10); ctx.lineTo(bx + .085, y + .10 - h); ctx.stroke();
   } else {
     const h = 1.0; box(x + .06, y + .04, .88, .2, h, '#7a5c36', '#8d6c41');
     ctx.fillStyle = 'rgba(40,25,10,.55)'; for (let k = 1; k < 5; k++) ctx.fillRect(x + .06, y + .24 - h + k * .2, .88, .04);
     ctx.fillStyle = '#5e4527'; for (let k = 0; k < 3; k++) ctx.fillRect(x + .1 + k * .36, y + .24 - h, .08, h);
+    ctx.strokeStyle = '#bea47c'; ctx.lineWidth = .045; ctx.strokeRect(x + .085, y + .24 - h + .035, .83, h - .07);
   }
 }
 function gateDraw(g) {

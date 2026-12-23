@@ -159,6 +159,18 @@ function drawHUD(z, ox, oy) {
     if (Q && Q.type === 'valve' && Q.hold) { ctx.strokeStyle = '#f2c14b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, 0, TAU); ctx.stroke(); }
     if (MODE === 'team') teamButtonRing(b);
     if (kind) { ctx.save(); if (kind === 'valve' && Q && Q.hold) { ctx.translate(b.x, b.y); ctx.rotate(T * 4); ctx.translate(-b.x, -b.y); } icon(kind, b.x, b.y, 19, '#ebe7dc', 2.6); ctx.restore(); }
+    // Erklärt allein den bereits verfügbaren Kontext; keine neuen Aktionen.
+    if (a && !Q) {
+      const taskText = { gen: 'Reparieren', fuse: 'Sicherung', radio: 'Funkgerät', valve: 'Ventil', duo: 'Duo-Aufgabe' };
+      const actionText = { drop: 'Palette werfen', vault: 'Fenster', vaultP: 'Palette überqueren', hide: 'Verstecken', unhide: 'Herauskommen', heal: 'Heilen', rescue: 'Retten', wiggle: 'Freikämpfen', unhooking: 'Retten' };
+      const label = a.kind === 'task' ? taskText[a.o.type] : actionText[a.kind];
+      if (label) {
+        ctx.save(); ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const w = Math.min(140, ctx.measureText(label).width + 16), x = Math.min(b.x, VW - SAR - w / 2 - 7), y = b.y + b.r + 15;
+        ctx.fillStyle = 'rgba(6,7,12,.84)'; rrp(ctx, x - w / 2, y - 10, w, 20, 7); ctx.fill();
+        ctx.fillStyle = '#ebe7dc'; ctx.fillText(label, x, y, w - 12); ctx.restore();
+      }
+    }
   }
   drawJoystick();
 }
